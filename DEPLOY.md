@@ -15,7 +15,7 @@
 3. 左侧菜单 **SQL Editor** → **New query** → 把本仓库 `supabase/schema.sql` 的全部内容粘贴进去 → 点 **Run**。
    - 看到 `Success. No rows returned` 即成功（已建表、开权限、并插入示例商品与评价）。
    - **之前已经建过库的老项目**：在 SQL Editor 里依次执行 `supabase/upgrade-reviews.sql`、`supabase/upgrade-2.sql`、`supabase/upgrade-3.sql` 和 `supabase/upgrade-4.sql`（加相册、评价表、收款码设置、评价晒图、**商品上下架开关**、**超时订单自动取消**），不用重跑 schema.sql。
-   - **按报错提示执行**：报 `permission denied for table ...` → 跑 `upgrade-5.sql`；报 `row-level security policy` → 跑 `upgrade-6.sql`；想让**下单自动扣减库存** → 跑 `upgrade-7.sql`。
+   - **按报错提示执行**：报 `permission denied for table ...` → 跑 `upgrade-5.sql`；报 `row-level security policy` → 跑 `upgrade-6.sql`；想让**下单自动扣减库存** → 跑 `upgrade-7.sql`；**后台保存快递单号报 column does not exist** → 跑 `upgrade-8.sql`。
 4. **店主登录账号（二选一）**：
    - **方式 A · 店主自己注册（推荐）**：先跳到下面「第五步：店主自助注册」配好，之后店主打开 `/admin` 用邀请码自行注册，你什么都不用做。
    - **方式 B · 你替他建号**：左侧 **Authentication** → **Users** → **Add user** → **Create user** → 填店主邮箱 + 强密码（12 位以上）→ 保持 _Auto Confirm User_ 勾选 → 把邮箱密码告诉店主。

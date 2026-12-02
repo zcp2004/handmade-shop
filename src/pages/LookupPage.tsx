@@ -160,6 +160,40 @@ export default function LookupPage() {
             )}
             {order.note && <p>备注：{order.note}</p>}
           </div>
+
+          {(order.tracking_co || order.tracking_no) && (
+            <div className="mt-4 rounded-xl bg-brand-50 border border-brand-100 p-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-brand-600">📦 快递信息：</span>
+                <span className="font-medium text-brand-800">{order.tracking_co}</span>
+                <span className="font-mono font-semibold text-brand-900 break-all">{order.tracking_no}</span>
+                {order.tracking_no && (
+                  <>
+                    <button
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(order.tracking_no!);
+                        } catch {
+                          /* 忽略：长按可手动复制 */
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-full border border-brand-300 text-xs text-brand-700 hover:bg-brand-100"
+                    >
+                      复制单号
+                    </button>
+                    <a
+                      href={`https://m.kuaidi100.com/result?nu=${encodeURIComponent(order.tracking_no)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 rounded-full bg-brand-700 text-white text-xs hover:bg-brand-800"
+                    >
+                      查快递进度 →
+                    </a>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

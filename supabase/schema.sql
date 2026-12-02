@@ -54,6 +54,9 @@ create table if not exists orders (
   total         numeric(10,2) not null,
   pay_method    text not null default '' check (pay_method in ('', 'wechat', 'alipay')),
   pay_note      text not null default '',
+  -- 物流信息（发货时由店主填写，客户凭订单号+手机号可查）
+  tracking_co   text not null default '',
+  tracking_no   text not null default '',
   status        text not null default 'pending'
                 check (status in ('pending','confirmed','shipped','done','cancelled')),
   created_at    timestamptz not null default now()

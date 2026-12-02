@@ -63,10 +63,14 @@ export interface Order {
   pay_method: PayMethod | '';
   /** 客户填写的付款留言/流水号 */
   pay_note: string;
+  /** 快递公司（发货时店主填写，未发货为空） */
+  tracking_co?: string;
+  /** 快递单号（发货时店主填写） */
+  tracking_no?: string;
   created_at: string;
 }
 
-export type NewOrder = Omit<Order, 'id' | 'created_at' | 'status'> & {
+export type NewOrder = Omit<Order, 'id' | 'created_at' | 'status' | 'tracking_co' | 'tracking_no'> & {
   status?: OrderStatus;
 };
 

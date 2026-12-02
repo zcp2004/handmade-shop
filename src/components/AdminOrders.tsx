@@ -47,6 +47,10 @@ export default function AdminOrders({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
+  // 展开详情时正在编辑的物流信息
+  const [trackCo, setTrackCo] = useState('');
+  const [trackNo, setTrackNo] = useState('');
+  const [savingTrack, setSavingTrack] = useState(false);
   const [updatedAt, setUpdatedAt] = useState('');
   const toast = useToast();
 
@@ -78,7 +82,49 @@ export default function AdminOrders({
     setFilter(focusFilter);
     setKeyword('');
     setOpen(null);
+    setTrackCo('');
+    setTrackNo('');
   }, [focusN, focusFilter]);
+
+  /** 展开/收起详情（展开时载入该单的物流信息） */
+  function toggle(o: Order) {
+    if (open === o.id) {
+      setOpen(null);
+      return;
+    }
+    setOpen(o.id);
+    setTrackCo(o.tracking_co ?? '');
+    setTrackNo(o.tracking_no ?? '');
+    setError('');
+  }
+
+  /** 发货时填写快递公司与单号，客户凭订单号+手机号即可查到（两者都留空 = 清空物流信息） */
+  async function saveTracking(order: Order, force?: { co: string; no: string }) {
+    const co = (force ? force.co : trackCo).trim();
+    const no = (force ? force.no : trackNo).trim();
+    if (no && !co) return setError('请填写快递公司，例如：顺丰 / 中通 / 韵达');
+    if (!no && co) return setError('只填了快递公司，还差单号');
+    setSavingTrack(true);
+    const prev = { co: order.tracking_co ?? '', no: order.tracking_no ?? '' };
+    setOrders((list) =>
+      list.map((o) => (o.id === order.id ? { ...o, tracking_co: co, tracking_no: no } : o)),
+    );
+    try {
+      await data.updateOrderTracking(order.id, co, no);
+      setTrackCo(co);
+      setTrackNo(no);
+      toast(no ? `已保存 ${order.order_no} 的物流信息` : `已清空 ${order.order_no} 的物流信息`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '物流信息保存失败');
+      setOrders((list) =>
+        list.map((o) => (o.id === order.id ? { ...o, tracking_co: prev.co, tracking_no: prev.no } : o)),
+      );
+      setTrackCo(prev.co);
+      setTrackNo(prev.no);
+    } finally {
+      setSavingTrack(false);
+    }
+  }
 
   function changeFilter(f: OrderStatus | 'all') {
     setFilter(f);
@@ -232,11 +278,11 @@ export default function AdminOrders({
                 tabIndex={0}
                 aria-expanded={open === o.id}
                 className="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 cursor-pointer hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-                onClick={() => setOpen(open === o.id ? null : o.id)}
+                onClick={() => toggle(o)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setOpen(open === o.id ? null : o.id);
+                    toggle(o);
                   }
                 }}
               >
@@ -249,6 +295,14 @@ export default function AdminOrders({
                   </span>
                 )}
                 <StatusBadge status={o.status} />
+                {o.tracking_no && (
+                  <span
+                    className="px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 text-[11px] max-w-[10rem] truncate"
+                    title={`${o.tracking_co} ${o.tracking_no}`}
+                  >
+                    📦 {o.tracking_co} {o.tracking_no}
+                  </span>
+                )}
                 <span className="text-sm text-brand-600">
                   {o.customer_name} · {o.phone}
                 </span>
@@ -268,7 +322,7 @@ export default function AdminOrders({
                     </button>
                   )}
                   <button
-                    onClick={() => setOpen(open === o.id ? null : o.id)}
+                    onClick={() => toggle(o)}
                     className="px-3.5 py-2 sm:py-1.5 rounded-full text-xs border border-brand-300 text-brand-700 hover:bg-brand-100"
                   >
                     {open === o.id ? '收起 ▲' : '详情 ▼'}
@@ -307,6 +361,52 @@ export default function AdminOrders({
                         <span>{money(o.total)}</span>
                       </div>
                     </div>
+                  </div>
+
+                  {/* 物流信息：发货时填写，客户在「订单查询」页可见 */}
+                  <div className="mt-3 rounded-xl bg-brand-50 border border-brand-100 p-3">
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="block text-sm">
+                        <span className="text-brand-600">快递公司</span>
+                        <input
+                          value={trackCo}
+                          onChange={(e) => setTrackCo(e.target.value)}
+                          placeholder="顺丰 / 中通 / 韵达"
+                          maxLength={20}
+                          className="mt-1 block w-32 px-3 py-2 rounded-lg border border-brand-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-400"
+                        />
+                      </label>
+                      <label className="block text-sm flex-1 min-w-[11rem]">
+                        <span className="text-brand-600">快递单号</span>
+                        <input
+                          value={trackNo}
+                          onChange={(e) => setTrackNo(e.target.value)}
+                          placeholder="SF1234567890123"
+                          maxLength={40}
+                          className="mt-1 block w-full px-3 py-2 rounded-lg border border-brand-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-400"
+                        />
+                      </label>
+                      <button
+                        onClick={() => saveTracking(o)}
+                        disabled={savingTrack}
+                        className="px-4 py-2 rounded-full bg-brand-700 text-white text-sm hover:bg-brand-800 disabled:opacity-50"
+                      >
+                        {savingTrack ? '保存中…' : '保存物流'}
+                      </button>
+                      {(o.tracking_co || o.tracking_no) && (
+                        <button
+                          onClick={() => saveTracking(o, { co: '', no: '' })}
+                          disabled={savingTrack}
+                          className="px-3 py-2 rounded-full border border-red-200 text-red-500 text-sm hover:bg-red-50 disabled:opacity-50"
+                        >
+                          清空
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-2 text-xs text-brand-400">
+                      填好后点「📦 标记发货」，客户在订单查询页就能看到快递公司+单号，可一键复制去查件。
+                      {o.tracking_no && <b className="text-green-600 ml-1">当前已填写 ✓</b>}
+                    </p>
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">

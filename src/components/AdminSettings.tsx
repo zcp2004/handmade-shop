@@ -28,7 +28,8 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
     if (!file) return;
     setError('');
     try {
-      const url = await data.uploadImage(file);
+      // 收款码不压缩：保持锐利，避免扫码识别失败
+      const url = await data.uploadImage(file, { compress: false });
       setSettings((s) => ({ ...s, [key]: url }));
     } catch (e) {
       setError(e instanceof Error ? e.message : '上传失败');

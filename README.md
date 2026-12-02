@@ -52,6 +52,7 @@ npm run dev
 │   ├─ upgrade-5.sql                   补齐表/函数/存储访问权限（报 permission denied 时跑）
 │   ├─ upgrade-6.sql                   重建行级安全策略（报 row-level security 时跑，自带下单自检）
 │   ├─ upgrade-7.sql                   下单自动扣减库存 / 取消自动回补
+│   ├─ upgrade-8.sql                   订单增加物流字段（快递公司 + 单号）
 │   ├─ functions/admin-register/       店主邀请码自助注册（Edge Function）
 │   └─ functions/notify-new-order/     新订单提醒（Edge Function：微信推送 + 邮件，可选）
 ├─ public/

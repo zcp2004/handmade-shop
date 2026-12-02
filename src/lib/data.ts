@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { compressImage } from './compress';
 import { generateOrderNo, isCloud, isVideo } from './format';
 import {
   DEFAULT_SETTINGS,
@@ -19,11 +20,13 @@ export interface DataAdapter {
   listAllProducts(): Promise<Product[]>;
   saveProduct(p: ProductInput): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
-  uploadImage(file: File): Promise<string>;
+  uploadImage(file: File, opts?: { compress?: boolean }): Promise<string>;
   createOrder(o: NewOrder): Promise<Order>;
   lookupOrder(orderNo: string, phone: string): Promise<Order | null>;
   listOrders(): Promise<Order[]>;
   updateOrderStatus(id: string, status: OrderStatus): Promise<void>;
+  /** 发货时填写/修改物流信息（快递公司 + 单号） */
+  updateOrderTracking(id: string, tracking_co: string, tracking_no: string): Promise<void>;
   /** 删除订单（清理测试单/误单用） */
   deleteOrder(id: string): Promise<void>;
   listReviews(productId: string): Promise<Review[]>;
@@ -139,13 +142,14 @@ class DemoAdapter implements DataAdapter {
     );
   }
 
-  async uploadImage(file: File): Promise<string> {
+  async uploadImage(file: File, opts?: { compress?: boolean }): Promise<string> {
     // 演示模式把图片存成 dataURL（建议 < 500KB，避免超出浏览器存储上限）
+    const src = opts?.compress === false ? file : await compressImage(file);
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
       reader.onerror = () => reject(new Error('图片读取失败'));
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(src);
     });
   }
 
@@ -189,6 +193,16 @@ class DemoAdapter implements DataAdapter {
     const o = orders.find((x) => x.id === id);
     if (o) {
       o.status = status;
+      writeLS(LS_ORDERS, orders);
+    }
+  }
+
+  async updateOrderTracking(id: string, tracking_co: string, tracking_no: string): Promise<void> {
+    const orders = this.orders();
+    const o = orders.find((x) => x.id === id);
+    if (o) {
+      o.tracking_co = tracking_co;
+      o.tracking_no = tracking_no;
       writeLS(LS_ORDERS, orders);
     }
   }
@@ -242,11 +256,12 @@ class DemoAdapter implements DataAdapter {
 
   async uploadReviewMedia(file: File): Promise<string> {
     if (isVideo(file.name)) throw new Error('演示模式不支持上传视频文件，请粘贴视频网址');
+    const src = await compressImage(file);
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
       reader.onerror = () => reject(new Error('图片读取失败'));
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(src);
     });
   }
 
@@ -341,9 +356,10 @@ class CloudAdapter implements DataAdapter {
     if (error) throw new Error(error.message);
   }
 
-  async uploadImage(file: File): Promise<string> {
-    const path = `${Date.now()}_${file.name.replace(/[^\w.\-]/g, '_')}`;
-    const { error } = await supabase!.storage.from('product-images').upload(path, file, { upsert: true });
+  async uploadImage(file: File, opts?: { compress?: boolean }): Promise<string> {
+    const src = opts?.compress === false ? file : await compressImage(file);
+    const path = `${Date.now()}_${src.name.replace(/[^\w.\-]/g, '_')}`;
+    const { error } = await supabase!.storage.from('product-images').upload(path, src, { upsert: true });
     if (error) throw new Error(error.message);
     return supabase!.storage.from('product-images').getPublicUrl(path).data.publicUrl;
   }
@@ -387,6 +403,11 @@ class CloudAdapter implements DataAdapter {
     if (error) throw new Error(error.message);
   }
 
+  async updateOrderTracking(id: string, tracking_co: string, tracking_no: string): Promise<void> {
+    const { error } = await supabase!.from('orders').update({ tracking_co, tracking_no }).eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+
   async deleteOrder(id: string): Promise<void> {
     const { error } = await supabase!.from('orders').delete().eq('id', id);
     if (error) throw new Error(error.message);
@@ -420,8 +441,9 @@ class CloudAdapter implements DataAdapter {
   }
 
   async uploadReviewMedia(file: File): Promise<string> {
-    const path = `${Date.now()}_${file.name.replace(/[^\w.\-]/g, '_')}`;
-    const { error } = await supabase!.storage.from('review-media').upload(path, file, { upsert: true });
+    const src = await compressImage(file);
+    const path = `${Date.now()}_${src.name.replace(/[^\w.\-]/g, '_')}`;
+    const { error } = await supabase!.storage.from('review-media').upload(path, src, { upsert: true });
     if (error) throw new Error(error.message);
     return supabase!.storage.from('review-media').getPublicUrl(path).data.publicUrl;
   }

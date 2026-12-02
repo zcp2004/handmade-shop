@@ -45,6 +45,7 @@ export function orderToText(o: Order): string {
     `电话：${o.phone}`,
     o.wechat ? `微信：${o.wechat}` : null,
     `地址：${o.address}`,
+    o.tracking_no ? `快递：${o.tracking_co} ${o.tracking_no}` : null,
     o.note ? `备注：${o.note}` : null,
   ]
     .filter(Boolean)
