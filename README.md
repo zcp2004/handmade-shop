@@ -49,6 +49,10 @@ npm run dev
 │   ├─ upgrade-2.sql                   老项目升级②：收款码付款 + 评价晒图 + 店铺设置
 │   ├─ upgrade-3.sql                   老项目升级③：商品上下架开关
 │   ├─ upgrade-4.sql                   老项目升级④：超时订单自动取消 + 定时任务
+│   ├─ upgrade-5.sql                   补齐表/函数/存储访问权限（报 permission denied 时跑）
+│   ├─ upgrade-6.sql                   重建行级安全策略（报 row-level security 时跑，自带下单自检）
+│   ├─ upgrade-7.sql                   下单自动扣减库存 / 取消自动回补
+│   ├─ functions/admin-register/       店主邀请码自助注册（Edge Function）
 │   └─ functions/notify-new-order/     新订单提醒（Edge Function：微信推送 + 邮件，可选）
 ├─ public/
 │   ├─ manifest.webmanifest            PWA 清单（添加到主屏幕）

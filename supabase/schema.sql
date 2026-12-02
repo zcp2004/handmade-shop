@@ -226,7 +226,6 @@ as $$
 declare
   hours integer;
   o     record;
-  it    jsonb;
   n     integer := 0;
 begin
   select coalesce(s.value ->> 'auto_cancel_hours', '0')::integer
@@ -239,17 +238,12 @@ begin
   end if;
 
   for o in
-    select id, items
+    select id
       from orders
      where status = 'pending'
        and created_at < now() - make_interval(hours => hours)
   loop
-    for it in select * from jsonb_array_elements(coalesce(o.items, '[]'::jsonb)) loop
-      update products
-         set stock = greatest(0, coalesce(stock, 0) + coalesce((it ->> 'quantity')::integer, 0))
-       where id::text = it ->> 'product_id';
-    end loop;
-
+    -- 状态一变，库存回补由 orders_stock_sync 触发器统一处理（避免加两次）
     update orders set status = 'cancelled' where id = o.id;
     n := n + 1;
   end loop;
@@ -259,6 +253,68 @@ end;
 $$;
 
 grant execute on function cancel_stale_orders() to anon, authenticated;
+
+-- ============================================================
+-- 库存联动：下单自动扣减、取消自动回补
+--   security definer：游客下单时也能改到商品库存
+-- ============================================================
+create or replace function public.orders_stock_sync()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  src   jsonb;
+  it    jsonb;
+  qty   integer;
+  delta integer;
+begin
+  if tg_op = 'INSERT' then
+    src := coalesce(new.items, '[]'::jsonb);
+    delta := -1;                       -- 下单：扣库存
+  else
+    if old.status is not distinct from new.status then
+      return new;                     -- 状态没变，不动库存
+    end if;
+    if new.status = 'cancelled' then
+      src := coalesce(old.items, '[]'::jsonb);
+      delta := 1;                     -- 取消：回补库存
+    elsif old.status = 'cancelled' then
+      src := coalesce(new.items, '[]'::jsonb);
+      delta := -1;                    -- 撤销取消：重新扣
+    else
+      return new;                     -- 其它状态流转不影响库存
+    end if;
+  end if;
+
+  for it in select * from jsonb_array_elements(src) loop
+    qty := coalesce((it ->> 'quantity')::integer, 0);
+    if qty <= 0 then
+      continue;
+    end if;
+    if delta > 0 then
+      update products
+         set stock = coalesce(stock, 0) + qty
+       where id::text = it ->> 'product_id';
+    else
+      update products
+         set stock = greatest(0, coalesce(stock, 0) - qty)
+       where id::text = it ->> 'product_id';
+    end if;
+  end loop;
+
+  return new;
+end;
+$$;
+
+grant execute on function public.orders_stock_sync() to anon, authenticated;
+
+drop trigger if exists orders_stock_sync on public.orders;
+create trigger orders_stock_sync
+  after insert or update of status on public.orders
+  for each row
+  execute function public.orders_stock_sync();
 
 -- 每 30 分钟自动执行一次（不可用时忽略，打开后台也会兜底触发）
 do $$
