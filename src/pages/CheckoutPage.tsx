@@ -127,11 +127,11 @@ export default function CheckoutPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
-      <div className="flex items-center gap-3 text-sm text-brand-500 mb-2">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-brand-500 mb-2">
         <span className={stage === 'form' ? 'text-brand-800 font-semibold' : ''}>1. 填写收货信息</span>
-        <span>→</span>
+        <span className="hidden sm:inline">→</span>
         <span className={stage === 'pay' ? 'text-brand-800 font-semibold' : ''}>2. 扫码付款</span>
-        <span>→</span>
+        <span className="hidden sm:inline">→</span>
         <span>3. 提交订单</span>
       </div>
       <h1 className="font-display text-3xl font-bold text-brand-900">
@@ -143,48 +143,55 @@ export default function CheckoutPage() {
           {/* 商品清单 */}
           <div className="bg-white rounded-2xl border border-brand-200 divide-y divide-brand-100">
             {items.map((i) => (
-              <div key={i.product.id} className="p-4 flex gap-4 items-center">
-                <img
-                  src={resolveImage(i.product.image)}
-                  alt={i.product.name}
-                  className="w-16 h-16 rounded-xl object-cover bg-brand-100"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-brand-900 truncate">{i.product.name}</div>
-                  <div className="text-sm text-brand-500">{money(i.product.price)} / 件</div>
+              <div
+                key={i.product.id}
+                className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+              >
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <img
+                    src={resolveImage(i.product.image)}
+                    alt={i.product.name}
+                    className="w-16 h-16 shrink-0 rounded-xl object-cover bg-brand-100"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-brand-900 truncate">{i.product.name}</div>
+                    <div className="text-sm text-brand-500">{money(i.product.price)} / 件</div>
+                  </div>
                 </div>
-                <div className="flex items-center border border-brand-200 rounded-full">
+                <div className="flex items-center justify-between sm:justify-end gap-3">
+                  <div className="flex items-center border border-brand-200 rounded-full">
+                    <button
+                      type="button"
+                      className="px-3.5 py-2 sm:py-1 hover:bg-brand-100 disabled:opacity-30"
+                      disabled={i.quantity <= 1}
+                      onClick={() => setQuantity(i.product.id, i.quantity - 1)}
+                      aria-label="减少数量"
+                    >
+                      −
+                    </button>
+                    <span className="w-8 text-center text-sm">{i.quantity}</span>
+                    <button
+                      type="button"
+                      className="px-3.5 py-2 sm:py-1 hover:bg-brand-100 disabled:opacity-30"
+                      disabled={i.quantity >= Math.max(i.product.stock, 1)}
+                      onClick={() => setQuantity(i.product.id, i.quantity + 1)}
+                      aria-label="增加数量"
+                      title={`库存 ${i.product.stock} 件`}
+                    >
+                      ＋
+                    </button>
+                  </div>
+                  <div className="w-20 text-right font-semibold text-brand-800">
+                    {money(i.product.price * i.quantity)}
+                  </div>
                   <button
                     type="button"
-                    className="px-3 py-1 hover:bg-brand-100 disabled:opacity-30"
-                    disabled={i.quantity <= 1}
-                    onClick={() => setQuantity(i.product.id, i.quantity - 1)}
-                    aria-label="减少数量"
+                    className="text-brand-400 hover:text-red-500 text-sm px-2 py-1"
+                    onClick={() => remove(i.product.id)}
                   >
-                    −
-                  </button>
-                  <span className="w-8 text-center text-sm">{i.quantity}</span>
-                  <button
-                    type="button"
-                    className="px-3 py-1 hover:bg-brand-100 disabled:opacity-30"
-                    disabled={i.quantity >= Math.max(i.product.stock, 1)}
-                    onClick={() => setQuantity(i.product.id, i.quantity + 1)}
-                    aria-label="增加数量"
-                    title={`库存 ${i.product.stock} 件`}
-                  >
-                    ＋
+                    删除
                   </button>
                 </div>
-                <div className="w-20 text-right font-semibold text-brand-800">
-                  {money(i.product.price * i.quantity)}
-                </div>
-                <button
-                  type="button"
-                  className="text-brand-400 hover:text-red-500 text-sm"
-                  onClick={() => remove(i.product.id)}
-                >
-                  删除
-                </button>
               </div>
             ))}
           </div>
@@ -292,7 +299,7 @@ export default function CheckoutPage() {
             ) : (
               <div className="flex flex-col items-center">
                 <p className="text-brand-700 mb-1">请使用{PAY_METHOD_LABEL[payMethod]}扫一扫</p>
-                <div className="flex items-center gap-2 mb-4">
+                <div className="flex flex-wrap items-center gap-2 mb-4">
                   <p className="text-2xl font-bold text-brand-900">向店主付款 {money(total)}</p>
                   <button
                     type="button"
@@ -310,11 +317,11 @@ export default function CheckoutPage() {
                     复制金额
                   </button>
                 </div>
-                <div className="border border-brand-200 rounded-2xl p-3 bg-white">
+                <div className="border border-brand-200 rounded-2xl p-3 bg-white w-full max-w-[17rem]">
                   <img
                     src={qr}
                     alt={`${PAY_METHOD_LABEL[payMethod]}收款码`}
-                    className="w-64 h-64 object-contain"
+                    className="w-full aspect-square object-contain"
                   />
                 </div>
                 {settings.payee_note && (

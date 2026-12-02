@@ -2,20 +2,36 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useCart } from '../lib/cart';
 import { isCloud } from '../lib/format';
 
-function NavItem({ to, children }: { to: string; children: React.ReactNode }) {
+function NavItem({
+  to,
+  children,
+  mobile = false,
+}: {
+  to: string;
+  children: React.ReactNode;
+  /** 手机端：加大点击区域 */
+  mobile?: boolean;
+}) {
   return (
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `px-3 py-2 text-sm rounded-full transition ${
-          isActive ? 'bg-brand-700 text-white' : 'text-brand-800 hover:bg-brand-100'
-        }`
+        `shrink-0 rounded-full transition ${
+          mobile ? 'px-4 py-1.5 text-[15px]' : 'px-3 py-2 text-sm'
+        } ${isActive ? 'bg-brand-700 text-white' : 'text-brand-800 hover:bg-brand-100'}`
       }
     >
       {children}
     </NavLink>
   );
 }
+
+const NAV: Array<{ to: string; label: string }> = [
+  { to: '/', label: '首页' },
+  { to: '/products', label: '全部商品' },
+  { to: '/lookup', label: '订单查询' },
+  { to: '/faq', label: '常见问题' },
+];
 
 export default function Layout() {
   const { count } = useCart();
@@ -38,11 +54,12 @@ export default function Layout() {
             <span className="font-display text-lg font-bold text-brand-900">手作工坊</span>
           </Link>
 
-          <nav className="flex items-center gap-1 overflow-x-auto">
-            <NavItem to="/">首页</NavItem>
-            <NavItem to="/products">全部商品</NavItem>
-            <NavItem to="/lookup">订单查询</NavItem>
-            <NavItem to="/faq">常见问题</NavItem>
+          <nav className="hidden sm:flex items-center gap-1">
+            {NAV.map((n) => (
+              <NavItem key={n.to} to={n.to}>
+                {n.label}
+              </NavItem>
+            ))}
           </nav>
 
           <Link
@@ -57,6 +74,15 @@ export default function Layout() {
             )}
           </Link>
         </div>
+
+        {/* 手机端：导航单独一行，按钮够大好点 */}
+        <nav className="sm:hidden flex items-center gap-1 px-3 pb-2 overflow-x-auto">
+          {NAV.map((n) => (
+            <NavItem key={n.to} to={n.to} mobile>
+              {n.label}
+            </NavItem>
+          ))}
+        </nav>
       </header>
 
       <main className="flex-1">

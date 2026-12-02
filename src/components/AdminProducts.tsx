@@ -85,6 +85,7 @@ export default function AdminProducts() {
         return [saved, ...prev];
       });
       setEditing(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       toast(`「${saved.name}」已保存`);
     } catch (e) {
       setError(e instanceof Error ? e.message : '保存失败');
@@ -201,7 +202,7 @@ export default function AdminProducts() {
                   {p.category} · 库存{' '}
                   <span className="inline-flex items-center gap-1 align-middle">
                     <button
-                      className="w-5 h-5 rounded border border-brand-300 leading-none text-brand-700 hover:bg-brand-100 disabled:opacity-30"
+                      className="w-7 h-7 sm:w-5 sm:h-5 rounded border border-brand-300 leading-none text-brand-700 hover:bg-brand-100 disabled:opacity-30"
                       disabled={p.stock <= 0}
                       onClick={() => quickUpdate(p, { stock: Math.max(0, p.stock - 1) })}
                       aria-label="减少库存"
@@ -210,7 +211,7 @@ export default function AdminProducts() {
                     </button>
                     <b className="text-brand-800 min-w-6 text-center">{p.stock}</b>
                     <button
-                      className="w-5 h-5 rounded border border-brand-300 leading-none text-brand-700 hover:bg-brand-100"
+                      className="w-7 h-7 sm:w-5 sm:h-5 rounded border border-brand-300 leading-none text-brand-700 hover:bg-brand-100"
                       onClick={() => quickUpdate(p, { stock: p.stock + 1 })}
                       aria-label="增加库存"
                     >
@@ -222,7 +223,7 @@ export default function AdminProducts() {
                 <div className="flex flex-wrap gap-2 mt-2">
                   <button
                     onClick={() => quickUpdate(p, { active: !isActive })}
-                    className={`text-xs px-2.5 py-1 rounded-full border ${
+                    className={`text-xs px-3 py-1.5 sm:py-1 sm:px-2.5 rounded-full border ${
                       isActive
                         ? 'border-brand-300 text-brand-700 hover:bg-brand-100'
                         : 'border-green-200 text-green-600 hover:bg-green-50'
@@ -232,13 +233,13 @@ export default function AdminProducts() {
                   </button>
                   <button
                     onClick={() => setEditing(p)}
-                    className="text-xs px-2.5 py-1 rounded-full border border-brand-300 text-brand-700 hover:bg-brand-100"
+                    className="text-xs px-3 py-1.5 sm:py-1 sm:px-2.5 rounded-full border border-brand-300 text-brand-700 hover:bg-brand-100"
                   >
                     编辑
                   </button>
                   <button
                     onClick={() => remove(p)}
-                    className="text-xs px-2.5 py-1 rounded-full border border-red-200 text-red-500 hover:bg-red-50"
+                    className="text-xs px-3 py-1.5 sm:py-1 sm:px-2.5 rounded-full border border-red-200 text-red-500 hover:bg-red-50"
                   >
                     删除
                   </button>

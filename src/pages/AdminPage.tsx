@@ -54,11 +54,10 @@ export default function AdminPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /** 进入订单管理（可指定筛选条件），同时收起新订单提醒横幅 */
+  /** 进入订单管理（可指定筛选条件），横幅保留，由店主点「知道了」关闭 */
   function gotoOrders(filter: OrderStatus | 'all' = 'all') {
     setOrderFocus((s) => ({ filter, n: s.n + 1 }));
     setTab('orders');
-    alert.dismiss();
   }
 
   useEffect(() => {
@@ -219,33 +218,33 @@ export default function AdminPage() {
       </div>
     );
 
+  const tabButtons = TABS.map((t) => (
+    <button
+      key={t.key}
+      onClick={() => (t.key === 'orders' ? gotoOrders() : setTab(t.key))}
+      className={`shrink-0 px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-full text-sm ${
+        tab === t.key ? 'bg-brand-700 text-white' : 'text-brand-700 hover:bg-brand-100'
+      }`}
+    >
+      {t.label}
+      {t.key === 'orders' && alert.newOrders.length > 0 && (
+        <span
+          className={`ml-1.5 inline-block min-w-4 h-4 px-1 rounded-full text-[11px] leading-4 text-white ${
+            tab === t.key ? 'bg-white text-brand-700' : 'bg-red-500'
+          }`}
+        >
+          {alert.newOrders.length}
+        </span>
+      )}
+    </button>
+  ));
+
   return (
     <div className="min-h-screen bg-brand-50">
       <header className="bg-white border-b border-brand-200 sticky top-0 z-40">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center gap-4">
-          <span className="font-display font-bold text-brand-900">店主后台</span>
-          <nav className="flex gap-1 overflow-x-auto">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                onClick={() => (t.key === 'orders' ? gotoOrders() : setTab(t.key))}
-                className={`px-3 py-1.5 rounded-full text-sm shrink-0 ${
-                  tab === t.key ? 'bg-brand-700 text-white' : 'text-brand-700 hover:bg-brand-100'
-                }`}
-              >
-                {t.label}
-                {t.key === 'orders' && alert.newOrders.length > 0 && (
-                  <span
-                    className={`ml-1.5 inline-block min-w-4 h-4 px-1 rounded-full text-[11px] leading-4 text-white ${
-                      tab === t.key ? 'bg-white text-brand-700' : 'bg-red-500'
-                    }`}
-                  >
-                    {alert.newOrders.length}
-                  </span>
-                )}
-              </button>
-            ))}
-          </nav>
+          <span className="font-display font-bold text-brand-900 shrink-0">店主后台</span>
+          <nav className="hidden sm:flex gap-1 ml-2">{tabButtons}</nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <Link
               to="/"
@@ -263,6 +262,8 @@ export default function AdminPage() {
             </button>
           </div>
         </div>
+        {/* 手机端：四个标签单独一行，可左右滑动 */}
+        <nav className="sm:hidden flex gap-1 px-3 pb-2 overflow-x-auto">{tabButtons}</nav>
       </header>
 
       <main className="max-w-6xl mx-auto px-4 py-6">
@@ -312,6 +313,7 @@ export default function AdminPage() {
             refreshToken={alert.newOrders.length}
             focusFilter={orderFocus.filter}
             focusN={orderFocus.n}
+            highlightIds={alert.newOrders.map((o) => o.id)}
           />
         ) : tab === 'products' ? (
           <AdminProducts />

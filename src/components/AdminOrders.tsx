@@ -27,15 +27,18 @@ const QUICK_ACTION: Partial<Record<OrderStatus, { label: string; to: OrderStatus
  * @param refreshToken 变化时自动重新拉取订单（新订单提醒触发刷新）
  * @param focusFilter  进入本页时要高亮的筛选条件（默认「全部」；点提醒里的「查看订单」时为「待核对付款」）
  * @param focusN       变化时重置筛选与搜索框
+ * @param highlightIds  新订单 id 列表：在列表里红框高亮（核对付款后自动取消高亮）
  */
 export default function AdminOrders({
   refreshToken = 0,
   focusFilter = 'all',
   focusN = 0,
+  highlightIds = [],
 }: {
   refreshToken?: number;
   focusFilter?: OrderStatus | 'all';
   focusN?: number;
+  highlightIds?: string[];
 }) {
   const [orders, setOrders] = useState<Order[]>([]);
   // 每次进入订单管理都从干净状态开始（不保留上次的筛选与搜索条件）
@@ -190,7 +193,7 @@ export default function AdminOrders({
           value={keyword}
           onChange={(e) => changeKw(e.target.value)}
           placeholder="搜索订单号 / 姓名 / 手机号"
-          className="ml-auto px-4 py-1.5 rounded-full border border-brand-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-400 w-56"
+          className="order-last sm:order-none w-full sm:w-56 sm:ml-auto px-4 py-2 sm:py-1.5 rounded-full border border-brand-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-400"
         />
         <button
           onClick={reload}
@@ -215,13 +218,20 @@ export default function AdminOrders({
       <div className="space-y-3">
         {list.map((o) => {
           const quick = QUICK_ACTION[o.status];
+          // 新到的待核对订单红框高亮，店主核对后自动消失
+          const isNew = highlightIds.includes(o.id) && o.status === 'pending';
           return (
-            <div key={o.id} className="bg-white border border-brand-200 rounded-2xl overflow-hidden">
+            <div
+              key={o.id}
+              className={`bg-white rounded-2xl overflow-hidden border ${
+                isNew ? 'border-red-300 shadow-[0_0_0_1px_rgba(252,113,113,0.35)]' : 'border-brand-200'
+              }`}
+            >
               <div
                 role="button"
                 tabIndex={0}
                 aria-expanded={open === o.id}
-                className="px-4 py-3 flex flex-wrap items-center gap-3 cursor-pointer hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                className="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 cursor-pointer hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                 onClick={() => setOpen(open === o.id ? null : o.id)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -230,7 +240,14 @@ export default function AdminOrders({
                   }
                 }}
               >
-                <span className="font-mono font-semibold text-brand-900">{o.order_no}</span>
+                <span className="font-mono font-semibold text-brand-900 text-sm sm:text-base">
+                  {o.order_no}
+                </span>
+                {isNew && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[11px] animate-pulse">
+                    新
+                  </span>
+                )}
                 <StatusBadge status={o.status} />
                 <span className="text-sm text-brand-600">
                   {o.customer_name} · {o.phone}
@@ -238,18 +255,21 @@ export default function AdminOrders({
                 <span className="text-sm text-brand-500">{formatDate(o.created_at)}</span>
                 <span className="font-bold text-brand-800">{money(o.total)}</span>
 
-                <span className="ml-auto flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                <span
+                  className="ml-auto w-full sm:w-auto flex items-center justify-end gap-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   {quick && (
                     <button
                       onClick={() => changeStatus(o, quick.to)}
-                      className="px-3 py-1.5 rounded-full text-xs bg-brand-700 text-white hover:bg-brand-800"
+                      className="px-3.5 py-2 sm:py-1.5 rounded-full text-xs bg-brand-700 text-white hover:bg-brand-800"
                     >
                       {quick.label}
                     </button>
                   )}
                   <button
                     onClick={() => setOpen(open === o.id ? null : o.id)}
-                    className="px-3 py-1.5 rounded-full text-xs border border-brand-300 text-brand-700 hover:bg-brand-100"
+                    className="px-3.5 py-2 sm:py-1.5 rounded-full text-xs border border-brand-300 text-brand-700 hover:bg-brand-100"
                   >
                     {open === o.id ? '收起 ▲' : '详情 ▼'}
                   </button>
@@ -295,7 +315,7 @@ export default function AdminOrders({
                       <button
                         key={s}
                         onClick={() => changeStatus(o, s)}
-                        className={`px-3 py-1 rounded-full text-xs border transition ${
+                        className={`px-3 py-2 sm:py-1 rounded-full text-xs border transition ${
                           o.status === s
                             ? 'bg-brand-700 text-white border-brand-700'
                             : 'border-brand-300 text-brand-700 hover:bg-brand-100'
@@ -313,20 +333,20 @@ export default function AdminOrders({
                           toast('复制失败，请手动选择文本');
                         }
                       }}
-                      className="px-3 py-1 rounded-full text-xs border border-brand-300 text-brand-700 hover:bg-brand-100"
+                      className="px-3 py-2 sm:py-1 rounded-full text-xs border border-brand-300 text-brand-700 hover:bg-brand-100"
                     >
                       复制订单信息
                     </button>
                     <button
                       onClick={() => removeOrder(o)}
-                      className="px-3 py-1 rounded-full text-xs border border-red-200 text-red-600 hover:bg-red-50"
+                      className="px-3 py-2 sm:py-1 rounded-full text-xs border border-red-200 text-red-600 hover:bg-red-50"
                       title="删除测试订单或误单"
                     >
                       🗑 删除订单
                     </button>
                     <a
                       href={`tel:${o.phone}`}
-                      className="ml-auto px-3 py-1 rounded-full text-xs bg-brand-100 text-brand-800 hover:bg-brand-200"
+                      className="sm:ml-auto px-3 py-2 sm:py-1 rounded-full text-xs bg-brand-100 text-brand-800 hover:bg-brand-200"
                     >
                       拨打电话
                     </a>
