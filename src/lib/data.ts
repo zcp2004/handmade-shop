@@ -24,6 +24,8 @@ export interface DataAdapter {
   lookupOrder(orderNo: string, phone: string): Promise<Order | null>;
   listOrders(): Promise<Order[]>;
   updateOrderStatus(id: string, status: OrderStatus): Promise<void>;
+  /** 删除订单（清理测试单/误单用） */
+  deleteOrder(id: string): Promise<void>;
   listReviews(productId: string): Promise<Review[]>;
   listAllReviews(): Promise<Review[]>;
   addReview(r: NewReview): Promise<Review>;
@@ -189,6 +191,13 @@ class DemoAdapter implements DataAdapter {
       o.status = status;
       writeLS(LS_ORDERS, orders);
     }
+  }
+
+  async deleteOrder(id: string): Promise<void> {
+    writeLS(
+      LS_ORDERS,
+      this.orders().filter((x) => x.id !== id),
+    );
   }
 
   private async reviews(): Promise<Review[]> {
@@ -375,6 +384,11 @@ class CloudAdapter implements DataAdapter {
 
   async updateOrderStatus(id: string, status: OrderStatus): Promise<void> {
     const { error } = await supabase!.from('orders').update({ status }).eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+
+  async deleteOrder(id: string): Promise<void> {
+    const { error } = await supabase!.from('orders').delete().eq('id', id);
     if (error) throw new Error(error.message);
   }
 

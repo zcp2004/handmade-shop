@@ -87,6 +87,19 @@ export default function AdminOrders({ refreshToken = 0 }: { refreshToken?: numbe
     }
   }
 
+  async function removeOrder(order: Order) {
+    if (!window.confirm(`确定删除订单 ${order.order_no}？\n删除后不可恢复，客户也无法再查询到它。`)) return;
+    setOrders((prev) => prev.filter((o) => o.id !== order.id));
+    setOpen(null);
+    try {
+      await data.deleteOrder(order.id);
+      toast(`订单 ${order.order_no} 已删除`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '删除失败，请重试');
+      reload();
+    }
+  }
+
   const kw = keyword.trim().toLowerCase();
   const list = orders
     .filter((o) => (filter === 'all' ? true : o.status === filter))
@@ -286,6 +299,13 @@ export default function AdminOrders({ refreshToken = 0 }: { refreshToken?: numbe
                       className="px-3 py-1 rounded-full text-xs border border-brand-300 text-brand-700 hover:bg-brand-100"
                     >
                       复制订单信息
+                    </button>
+                    <button
+                      onClick={() => removeOrder(o)}
+                      className="px-3 py-1 rounded-full text-xs border border-red-200 text-red-600 hover:bg-red-50"
+                      title="删除测试订单或误单"
+                    >
+                      🗑 删除订单
                     </button>
                     <a
                       href={`tel:${o.phone}`}
