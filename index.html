@@ -24,6 +24,21 @@
     />
     <meta property="og:locale" content="zh_CN" />
     <title>手作工坊 · 手工艺品选购</title>
+    <script>
+      // GitHub Pages 刷新子页面时会带上「?/路径」，这里还原成正常地址再交给路由
+      (function (l) {
+        if (l.search[1] === '/') {
+          var decoded = l.search
+            .slice(1)
+            .split('&')
+            .map(function (s) {
+              return s.replace(/~and~/g, '&');
+            })
+            .join('?');
+          window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash);
+        }
+      })(window.location);
+    </script>
   </head>
   <body>
     <div id="root"></div>

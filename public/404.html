@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>手作工坊 · 手工艺品选购</title>
+    <script>
+      // GitHub Pages 只会返回真实文件，子页面/刷新时走到这里。
+      // 把地址改写成「/?/products/1」形式跳回首页，由首页脚本还原成正常路径。
+      var pathSegmentsToKeep = 1; // 项目站点地址为 /<仓库名>/，保留 1 层
+      (function (l) {
+        l.replace(
+          l.protocol +
+            '//' +
+            l.hostname +
+            (l.port ? ':' + l.port : '') +
+            l.pathname
+              .split('/')
+              .slice(0, 1 + pathSegmentsToKeep)
+              .join('/') +
+            '/?/' +
+            l.pathname.slice(1).split('/').slice(pathSegmentsToKeep).join('/').replace(/&/g, '~and~') +
+            (l.search ? '&' + l.search.slice(1).replace(/&/g, '~and~') : '') +
+            l.hash,
+        );
+      })(window.location);
+    </script>
+  </head>
+  <body>
+    <p style="font-family: sans-serif; padding: 2rem">正在打开手作工坊…</p>
+  </body>
+</html>
