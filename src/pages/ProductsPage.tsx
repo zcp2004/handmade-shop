@@ -1,0 +1,123 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import ProductCard from '../components/ProductCard';
+import { data } from '../lib/data';
+import { sessionGet, sessionSet } from '../lib/profile';
+import type { Product, Review } from '../lib/types';
+
+const SEARCH_KEY = 'handmade_search';
+
+export default function ProductsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [ratings, setRatings] = useState<Record<string, { avg: number; count: number }>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [keyword, setKeyword] = useState(() => sessionGet(SEARCH_KEY));
+  const [params, setParams] = useSearchParams();
+
+  const category = params.get('category') || '';
+
+  useEffect(() => {
+    Promise.all([data.listProducts(), data.listAllReviews().catch(() => [] as Review[])])
+      .then(([list, reviews]) => {
+        setProducts(list);
+        const map: Record<string, { avg: number; count: number }> = {};
+        for (const r of reviews) {
+          const m = (map[r.product_id] ??= { avg: 0, count: 0 });
+          m.avg += r.rating;
+          m.count += 1;
+        }
+        for (const k of Object.keys(map)) map[k].avg = map[k].avg / map[k].count;
+        setRatings(map);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const categories = useMemo(() => Array.from(new Set(products.map((p) => p.category))), [products]);
+  const kw = keyword.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    let list = products;
+    if (category) list = list.filter((p) => p.category === category);
+    if (kw)
+      list = list.filter(
+        (p) =>
+          p.name.toLowerCase().includes(kw) ||
+          p.category.toLowerCase().includes(kw) ||
+          p.description.toLowerCase().includes(kw),
+      );
+    return list;
+  }, [products, category, kw]);
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 py-10">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-brand-900">全部商品</h1>
+          <p className="text-brand-600 mt-1 text-sm">共 {filtered.length} 件手作作品</p>
+        </div>
+        <input
+          value={keyword}
+          onChange={(e) => {
+            setKeyword(e.target.value);
+            sessionSet(SEARCH_KEY, e.target.value);
+          }}
+          placeholder="搜索商品名称、分类、描述…"
+          className="px-4 py-2.5 rounded-full border border-brand-300 bg-white text-sm w-64 focus:outline-none focus:ring-2 focus:ring-brand-400"
+        />
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2">
+        <button
+          onClick={() => setParams({})}
+          className={`px-3 py-1.5 rounded-full text-sm border transition ${
+            !category
+              ? 'bg-brand-700 text-white border-brand-700'
+              : 'bg-white border-brand-200 text-brand-700 hover:bg-brand-100'
+          }`}
+        >
+          全部
+        </button>
+        {categories.map((c) => (
+          <button
+            key={c}
+            onClick={() => setParams({ category: c })}
+            className={`px-3 py-1.5 rounded-full text-sm border transition ${
+              category === c
+                ? 'bg-brand-700 text-white border-brand-700'
+                : 'bg-white border-brand-200 text-brand-700 hover:bg-brand-100'
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      {loading && <p className="py-16 text-center text-brand-500">商品加载中…</p>}
+      {error && <p className="py-16 text-center text-red-500">{error}</p>}
+      {!loading && !error && filtered.length === 0 && (
+        <div className="py-16 text-center">
+          <p className="text-brand-500">没有找到匹配的商品</p>
+          {(category || kw) && (
+            <button
+              onClick={() => {
+                setKeyword('');
+                sessionSet(SEARCH_KEY, '');
+                setParams({});
+              }}
+              className="mt-4 px-5 py-2 rounded-full border border-brand-300 text-sm text-brand-700 hover:bg-brand-100"
+            >
+              清空搜索与筛选，看全部商品
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {filtered.map((p) => (
+          <ProductCard key={p.id} product={p} rating={ratings[p.id]} />
+        ))}
+      </div>
+    </div>
+  );
+}

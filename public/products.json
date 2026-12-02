@@ -1,0 +1,102 @@
+[
+  {
+    "id": "demo-1",
+    "name": "手工编织草编包",
+    "category": "编织",
+    "price": 168,
+    "stock": 12,
+    "description": "天然拉菲草手工编织，内衬棉布，容量可放 A4 物品。夏日出街、海边度假皆宜，每只纹路略有不同。",
+    "image": "products/weaving-bag.svg",
+    "featured": true,
+    "sort": 1,
+    "gallery": [
+      "products/weaving-bag-d1.svg",
+      "products/weaving-bag-d2.svg",
+      "https://mdn.github.io/shared-assets/videos/flower.mp4"
+    ]
+  },
+  {
+    "id": "demo-2",
+    "name": "粗陶手作茶杯",
+    "category": "陶瓷",
+    "price": 88,
+    "stock": 20,
+    "description": "柴烧粗陶，杯壁厚实保温，釉色自然流淌。容量约 180ml，适合茶与咖啡，可进洗碗机。",
+    "image": "products/ceramic-cup.svg",
+    "featured": true,
+    "sort": 2,
+    "gallery": ["products/ceramic-cup-d1.svg", "products/ceramic-cup-d2.svg"]
+  },
+  {
+    "id": "demo-3",
+    "name": "原木手工砧板",
+    "category": "木作",
+    "price": 128,
+    "stock": 8,
+    "description": "整块银杏木开料打磨，食品级木蜡油养护，纹理细腻不伤刀。附挂绳，可立放收纳。",
+    "image": "products/wood-board.svg",
+    "featured": false,
+    "sort": 3,
+    "gallery": ["products/wood-board-d1.svg", "products/wood-board-d2.svg"]
+  },
+  {
+    "id": "demo-4",
+    "name": "植鞣皮手缝卡包",
+    "category": "皮具",
+    "price": 98,
+    "stock": 15,
+    "description": "意大利植鞣革，手工双针马鞍缝，可装 4-6 张卡。使用后会逐渐变色，形成专属光泽。",
+    "image": "products/leather-wallet.svg",
+    "featured": true,
+    "sort": 4,
+    "gallery": ["products/leather-wallet-d1.svg", "products/leather-wallet-d2.svg"]
+  },
+  {
+    "id": "demo-5",
+    "name": "大豆蜡香薰蜡烛",
+    "category": "香薰",
+    "price": 78,
+    "stock": 25,
+    "description": "天然大豆蜡 + 木质烛芯，约 40 小时燃烧。雪松与佛手柑调，附手工麻绳装饰，玻璃杯可复用。",
+    "image": "products/candle.svg",
+    "featured": false,
+    "sort": 5,
+    "gallery": ["products/candle-d1.svg", "products/candle-d2.svg"]
+  },
+  {
+    "id": "demo-6",
+    "name": "苏绣真丝团扇",
+    "category": "刺绣",
+    "price": 258,
+    "stock": 5,
+    "description": "双面苏绣，真丝扇面配竹制扇柄，一针一线手工完成。附锦盒包装，适合收藏与赠礼。",
+    "image": "products/silk-fan.svg",
+    "featured": true,
+    "sort": 6,
+    "gallery": ["products/silk-fan-d1.svg", "products/silk-fan-d2.svg"]
+  },
+  {
+    "id": "demo-7",
+    "name": "银杏叶耳环",
+    "category": "饰品",
+    "price": 68,
+    "stock": 30,
+    "description": "黄铜镀 18K 金，手工锤纹叶片，单只约 2.3g，轻盈不压耳。附防氧化密封袋。",
+    "image": "products/earrings.svg",
+    "featured": false,
+    "sort": 7,
+    "gallery": ["products/earrings-d1.svg", "products/earrings-d2.svg"]
+  },
+  {
+    "id": "demo-8",
+    "name": "手织羊毛围巾",
+    "category": "针织",
+    "price": 198,
+    "stock": 10,
+    "description": "100% 美利奴羊毛线手织，约 180×28cm，柔软不扎皮肤。可选颜色，定制请备注。",
+    "image": "products/scarf.svg",
+    "featured": false,
+    "sort": 8,
+    "gallery": ["products/scarf-d1.svg", "products/scarf-d2.svg"]
+  }
+]

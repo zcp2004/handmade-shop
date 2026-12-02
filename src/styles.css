@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: #faf6f0;
+  --color-brand-100: #f3ebe0;
+  --color-brand-200: #e5d7c3;
+  --color-brand-300: #d3bc9d;
+  --color-brand-400: #bc9b74;
+  --color-brand-500: #a97f56;
+  --color-brand-600: #966a49;
+  --color-brand-700: #7c543e;
+  --color-brand-800: #664636;
+  --color-brand-900: #553b2f;
+  --font-display: 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-brand-50);
+  color: #3f3428;
+  font-family:
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 键盘导航时显示清晰焦点框（鼠标点击不显示，避免干扰） */
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+/* 尊重系统"减少动态效果"设置 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
