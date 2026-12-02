@@ -340,9 +340,19 @@ class CloudAdapter implements DataAdapter {
   }
 
   async createOrder(o: NewOrder): Promise<Order> {
-    const payload = { ...o, status: o.status ?? 'pending', order_no: generateOrderNo() };
-    const { data, error } = await supabase!.from('orders').insert(payload).select().single();
-    return this.require(data, error);
+    const order: Order = {
+      ...o,
+      id: crypto.randomUUID(),
+      order_no: generateOrderNo(),
+      status: o.status ?? 'pending',
+      created_at: new Date().toISOString(),
+    };
+    // 游客只有「插入订单」权限，没有「读取订单」权限（否则能翻看别人的订单）。
+    // 插入后再回读（.select()）会被行级安全策略拒绝、整笔回滚，所以这里只插入不回读：
+    // 订单号、金额、时间在提交前已生成，直接返回这一份即可，与数据库中的行一致。
+    const { error } = await supabase!.from('orders').insert(order);
+    if (error) throw new Error(error.message);
+    return order;
   }
 
   async lookupOrder(orderNo: string, phone: string): Promise<Order | null> {
