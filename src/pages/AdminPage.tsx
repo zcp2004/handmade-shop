@@ -9,6 +9,7 @@ import { data } from '../lib/data';
 import { isCloud } from '../lib/format';
 import { registerAdmin } from '../lib/supabase';
 import { useOrderAlert } from '../lib/useOrderAlert';
+import type { OrderStatus } from '../lib/types';
 
 type Tab = 'orders' | 'products' | 'reviews' | 'settings';
 
@@ -41,10 +42,23 @@ export default function AdminPage() {
   const [msg, setMsg] = useState('');
   // 新订单提醒：登录后开始轮询
   const alert = useOrderAlert(authed);
+  // 订单列表要显示的筛选：从菜单进入 = 全部；点提醒「查看订单」= 待核对付款
+  const [orderFocus, setOrderFocus] = useState<{ filter: OrderStatus | 'all'; n: number }>({
+    filter: 'all',
+    n: 0,
+  });
 
   function setTab(t: Tab) {
     setTabState(t);
     sessionStorage.setItem(TAB_KEY, t);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** 进入订单管理（可指定筛选条件），同时收起新订单提醒横幅 */
+  function gotoOrders(filter: OrderStatus | 'all' = 'all') {
+    setOrderFocus((s) => ({ filter, n: s.n + 1 }));
+    setTab('orders');
+    alert.dismiss();
   }
 
   useEffect(() => {
@@ -214,7 +228,7 @@ export default function AdminPage() {
             {TABS.map((t) => (
               <button
                 key={t.key}
-                onClick={() => setTab(t.key)}
+                onClick={() => (t.key === 'orders' ? gotoOrders() : setTab(t.key))}
                 className={`px-3 py-1.5 rounded-full text-sm shrink-0 ${
                   tab === t.key ? 'bg-brand-700 text-white' : 'text-brand-700 hover:bg-brand-100'
                 }`}
@@ -266,7 +280,7 @@ export default function AdminPage() {
               </span>
             </span>
             <button
-              onClick={() => setTab('orders')}
+              onClick={() => gotoOrders('pending')}
               className="px-3 py-1.5 rounded-full bg-red-600 text-white hover:bg-red-700"
             >
               查看订单
@@ -294,7 +308,11 @@ export default function AdminPage() {
         <LowStockBanner onOpenProducts={() => setTab('products')} refreshKey={settingsVersion} />
 
         {tab === 'orders' ? (
-          <AdminOrders refreshToken={alert.newOrders.length} />
+          <AdminOrders
+            refreshToken={alert.newOrders.length}
+            focusFilter={orderFocus.filter}
+            focusN={orderFocus.n}
+          />
         ) : tab === 'products' ? (
           <AdminProducts />
         ) : tab === 'reviews' ? (

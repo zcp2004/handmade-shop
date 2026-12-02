@@ -4,12 +4,8 @@ import StatusBadge from '../components/StatusBadge';
 import { data } from '../lib/data';
 import { formatDate, isCloud, money } from '../lib/format';
 import { orderToText } from '../lib/myOrders';
-import { sessionGet, sessionSet } from '../lib/profile';
 import { useToast } from '../lib/toast';
 import { ORDER_STATUS_LABEL, PAY_METHOD_LABEL, type Order, type OrderStatus } from '../lib/types';
-
-const FILTER_KEY = 'handmade_admin_filter';
-const KW_KEY = 'handmade_admin_kw';
 
 const FILTERS: Array<{ key: OrderStatus | 'all'; label: string }> = [
   { key: 'all', label: '全部' },
@@ -29,13 +25,22 @@ const QUICK_ACTION: Partial<Record<OrderStatus, { label: string; to: OrderStatus
 
 /**
  * @param refreshToken 变化时自动重新拉取订单（新订单提醒触发刷新）
+ * @param focusFilter  进入本页时要高亮的筛选条件（默认「全部」；点提醒里的「查看订单」时为「待核对付款」）
+ * @param focusN       变化时重置筛选与搜索框
  */
-export default function AdminOrders({ refreshToken = 0 }: { refreshToken?: number }) {
+export default function AdminOrders({
+  refreshToken = 0,
+  focusFilter = 'all',
+  focusN = 0,
+}: {
+  refreshToken?: number;
+  focusFilter?: OrderStatus | 'all';
+  focusN?: number;
+}) {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [filter, setFilter] = useState<OrderStatus | 'all'>(
-    () => (sessionGet(FILTER_KEY) as OrderStatus | 'all') || 'pending',
-  );
-  const [keyword, setKeyword] = useState(() => sessionGet(KW_KEY));
+  // 每次进入订单管理都从干净状态开始（不保留上次的筛选与搜索条件）
+  const [filter, setFilter] = useState<OrderStatus | 'all'>(focusFilter);
+  const [keyword, setKeyword] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<string | null>(null);
@@ -65,18 +70,30 @@ export default function AdminOrders({ refreshToken = 0 }: { refreshToken?: numbe
     reload();
   }, [refreshToken]);
 
+  // 切换到订单管理 / 点提醒里的「查看订单」时重置条件，避免停在上次的筛选上
+  useEffect(() => {
+    setFilter(focusFilter);
+    setKeyword('');
+    setOpen(null);
+  }, [focusN, focusFilter]);
+
   function changeFilter(f: OrderStatus | 'all') {
     setFilter(f);
-    sessionSet(FILTER_KEY, f);
   }
 
   function changeKw(k: string) {
     setKeyword(k);
-    sessionSet(KW_KEY, k);
   }
 
   async function changeStatus(order: Order, status: OrderStatus) {
     if (status === order.status) return;
+    // 取消订单会自动回补库存，属于不可逆操作，先确认一次
+    if (
+      status === 'cancelled' &&
+      !window.confirm(`确定把订单 ${order.order_no} 标为「已取消」吗？\n商品库存会自动加回去。`)
+    ) {
+      return;
+    }
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
     try {
       await data.updateOrderStatus(order.id, status);
