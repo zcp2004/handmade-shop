@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { compressShareImage } from '../lib/compress';
 import { data } from '../lib/data';
 import { resolveImage } from '../lib/format';
 import { DEFAULT_SETTINGS, type Settings } from '../lib/types';
@@ -31,14 +32,16 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
     setError('');
     try {
       if (key === 'og_image') {
-        const isPng = file.type === 'image/png';
-        const isJpg = file.type === 'image/jpeg' || file.type === 'image/jpg';
-        if (!isPng && !isJpg) throw new Error('分享卡片图片请上传 PNG 或 JPG 格式');
-        // 固定网址 + 保留原格式：以后换图直接覆盖同一地址，分享图立即更新
-        const url = await data.uploadImage(file, {
-          keepFormat: true,
-          fixedPath: `site-og.${isPng ? 'png' : 'jpg'}`,
-        });
+        if (!file.type.startsWith('image/')) throw new Error('请选择图片文件');
+        // 统一转成小 JPEG + 固定单一网址 site-og.jpg：
+        // 手机拍的 PNG 照片高达 3MB，微信分享图要求 300KB 内，必须转 JPEG；
+        // 网址永远不变，网页里的分享图地址只需配置一次，以后换图立即生效
+        const src = await compressShareImage(file);
+        // 浏览器解不了的格式（如部分 HEIC）会原样返回，此时拒绝，避免传上去微信不显示
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(src.type)) {
+          throw new Error('无法识别这张图片，请上传 JPG 或 PNG 格式');
+        }
+        const url = await data.uploadImage(src, { compress: false, fixedPath: 'site-og.jpg' });
         setSettings((s) => ({ ...s, og_image: url }));
         return;
       }
@@ -134,8 +137,8 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
           <div>
             <span className="text-sm text-brand-700">分享卡片图片（微信 / QQ 里分享链接显示的缩略图）</span>
             <p className="mt-1 text-xs text-brand-400 leading-relaxed">
-              建议 500×500 以上的方形 PNG 或 JPG。<b>首次上传并保存后说一声</b>
-              ，我把分享网址切换过去（只需一次，之后再换图立即生效）。
+              建议 500×500 以上的图片（手机拍的 PNG/JPG 都行）。上传时<b>自动压缩成小图</b>
+              ，保存后分享卡片立即更新，无需再找维护者配置网址。
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -153,7 +156,7 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
             <input
               ref={ogRef}
               type="file"
-              accept="image/png,image/jpeg"
+              accept="image/*"
               className="hidden"
               onChange={(e) => pick(e.target.files?.[0], 'og_image')}
             />

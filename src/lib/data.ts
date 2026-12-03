@@ -20,8 +20,6 @@ import {
 export interface UploadImageOpts {
   /** 是否压缩（收款码等传 false 保持锐利），默认压缩 */
   compress?: boolean;
-  /** 保留原格式（分享卡片图必须是 PNG/JPG，不能被转成 webp） */
-  keepFormat?: boolean;
   /** 固定存储路径：同名覆盖，用于分享卡片图——换图不换网址 */
   fixedPath?: string;
 }
@@ -217,7 +215,7 @@ class DemoAdapter implements DataAdapter {
 
   async uploadImage(file: File, opts?: UploadImageOpts): Promise<string> {
     // 演示模式把图片存成 dataURL（建议 < 500KB，避免超出浏览器存储上限）
-    const src = opts?.compress === false ? file : await compressImage(file, opts?.keepFormat);
+    const src = opts?.compress === false ? file : await compressImage(file);
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -468,7 +466,7 @@ class CloudAdapter implements DataAdapter {
   }
 
   async uploadImage(file: File, opts?: UploadImageOpts): Promise<string> {
-    const src = opts?.compress === false ? file : await compressImage(file, opts?.keepFormat);
+    const src = opts?.compress === false ? file : await compressImage(file);
     const path = opts?.fixedPath ?? `${Date.now()}_${src.name.replace(/[^\w.\-]/g, '_')}`;
     const { error } = await supabase!.storage
       .from('product-images')
