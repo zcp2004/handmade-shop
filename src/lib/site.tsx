@@ -16,15 +16,24 @@ const SiteContext = createContext(DEFAULT_SETTINGS.site_title);
 let defaultFavicon: { href: string; type: string } | null = null;
 let defaultAppleIcon: string | null = null;
 
-/** 按扩展名推断图标 MIME 类型 */
-function iconType(src: string): string {
-  const ext = (src.split('?')[0].split('.').pop() || '').toLowerCase();
-  if (ext === 'svg') return 'image/svg+xml';
-  if (ext === 'ico') return 'image/x-icon';
-  if (ext === 'gif') return 'image/gif';
-  if (ext === 'webp') return 'image/webp';
-  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
-  return 'image/png';
+/** 推断图标 MIME 类型：data: URL 直接读内嵌类型；按扩展名映射；识别不了返回 null（交给浏览器嗅探） */
+function detectIconType(src: string): string | null {
+  if (src.startsWith('data:')) {
+    const m = /^data:([^;,]+)/.exec(src);
+    return m ? m[1] : null;
+  }
+  const clean = src.split('?')[0].split('#')[0];
+  const ext = (clean.split('.').pop() || '').toLowerCase();
+  const map: Record<string, string> = {
+    svg: 'image/svg+xml',
+    ico: 'image/x-icon',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+  };
+  return map[ext] ?? null;
 }
 
 function applyIdentity(title: string, icon: string) {
@@ -40,7 +49,9 @@ function applyIdentity(title: string, icon: string) {
     }
     if (icon) {
       link.setAttribute('href', resolveImage(icon));
-      link.setAttribute('type', iconType(icon));
+      const type = detectIconType(resolveImage(icon));
+      if (type) link.setAttribute('type', type);
+      else link.removeAttribute('type');
     } else {
       link.setAttribute('href', defaultFavicon.href);
       link.setAttribute('type', defaultFavicon.type);
