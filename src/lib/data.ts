@@ -16,13 +16,23 @@ import {
 } from './types';
 
 /** 商店数据访问层：连接 Supabase 时走云端，否则走浏览器本地演示模式。 */
+/** 上传图片的可选项 */
+export interface UploadImageOpts {
+  /** 是否压缩（收款码等传 false 保持锐利），默认压缩 */
+  compress?: boolean;
+  /** 保留原格式（分享卡片图必须是 PNG/JPG，不能被转成 webp） */
+  keepFormat?: boolean;
+  /** 固定存储路径：同名覆盖，用于分享卡片图——换图不换网址 */
+  fixedPath?: string;
+}
+
 export interface DataAdapter {
   readonly mode: 'cloud' | 'demo';
   listProducts(): Promise<Product[]>;
   listAllProducts(): Promise<Product[]>;
   saveProduct(p: ProductInput): Promise<Product>;
   deleteProduct(id: string): Promise<void>;
-  uploadImage(file: File, opts?: { compress?: boolean }): Promise<string>;
+  uploadImage(file: File, opts?: UploadImageOpts): Promise<string>;
   createOrder(o: NewOrder): Promise<Order>;
   lookupOrder(orderNo: string, phone: string): Promise<Order | null>;
   listOrders(): Promise<Order[]>;
@@ -153,6 +163,7 @@ class DemoAdapter implements DataAdapter {
   private static readonly DEMO_SETTINGS: Settings = {
     site_title: '手作工坊',
     site_icon: '',
+    og_image: '',
     wechat_qr: 'products/demo-pay-qr.svg',
     alipay_qr: 'products/demo-pay-qr.svg',
     payee_note: '这是演示用的示例收款码，请在后台「收款设置」替换成你的真实微信/支付宝收款码。',
@@ -204,9 +215,9 @@ class DemoAdapter implements DataAdapter {
     );
   }
 
-  async uploadImage(file: File, opts?: { compress?: boolean }): Promise<string> {
+  async uploadImage(file: File, opts?: UploadImageOpts): Promise<string> {
     // 演示模式把图片存成 dataURL（建议 < 500KB，避免超出浏览器存储上限）
-    const src = opts?.compress === false ? file : await compressImage(file);
+    const src = opts?.compress === false ? file : await compressImage(file, opts?.keepFormat);
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -456,10 +467,12 @@ class CloudAdapter implements DataAdapter {
     if (error) throw new Error(error.message);
   }
 
-  async uploadImage(file: File, opts?: { compress?: boolean }): Promise<string> {
-    const src = opts?.compress === false ? file : await compressImage(file);
-    const path = `${Date.now()}_${src.name.replace(/[^\w.\-]/g, '_')}`;
-    const { error } = await supabase!.storage.from('product-images').upload(path, src, { upsert: true });
+  async uploadImage(file: File, opts?: UploadImageOpts): Promise<string> {
+    const src = opts?.compress === false ? file : await compressImage(file, opts?.keepFormat);
+    const path = opts?.fixedPath ?? `${Date.now()}_${src.name.replace(/[^\w.\-]/g, '_')}`;
+    const { error } = await supabase!.storage
+      .from('product-images')
+      .upload(path, src, { upsert: !!opts?.fixedPath });
     if (error) throw new Error(error.message);
     return supabase!.storage.from('product-images').getPublicUrl(path).data.publicUrl;
   }

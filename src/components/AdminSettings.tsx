@@ -16,6 +16,7 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
   const wechatRef = useRef<HTMLInputElement>(null);
   const alipayRef = useRef<HTMLInputElement>(null);
   const iconRef = useRef<HTMLInputElement>(null);
+  const ogRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     data
@@ -25,10 +26,22 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function pick(file: File | undefined, key: 'wechat_qr' | 'alipay_qr' | 'site_icon') {
+  async function pick(file: File | undefined, key: 'wechat_qr' | 'alipay_qr' | 'site_icon' | 'og_image') {
     if (!file) return;
     setError('');
     try {
+      if (key === 'og_image') {
+        const isPng = file.type === 'image/png';
+        const isJpg = file.type === 'image/jpeg' || file.type === 'image/jpg';
+        if (!isPng && !isJpg) throw new Error('分享卡片图片请上传 PNG 或 JPG 格式');
+        // 固定网址 + 保留原格式：以后换图直接覆盖同一地址，分享图立即更新
+        const url = await data.uploadImage(file, {
+          keepFormat: true,
+          fixedPath: `site-og.${isPng ? 'png' : 'jpg'}`,
+        });
+        setSettings((s) => ({ ...s, og_image: url }));
+        return;
+      }
       // 收款码不压缩：保持锐利，避免扫码识别失败；小图标压缩以减小体积
       const url = await data.uploadImage(file, { compress: key !== 'site_icon' });
       setSettings((s) => ({ ...s, [key]: url }));
@@ -61,8 +74,8 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
       <div className="bg-white border border-brand-200 rounded-2xl p-4">
         <div className="font-medium text-brand-900 mb-1">店铺外观（网址标题与小图标）</div>
         <p className="text-xs text-brand-500 mb-3">
-          标题显示在浏览器标签页、顶部导航栏和页脚；小图标就是标签页 /
-          收藏夹上的图形。改完点页面底部「保存设置」立即生效。
+          标题显示在浏览器标签页、顶部导航栏和页脚；小图标就是标签页 / 收藏夹上的图形；分享卡片图片是微信 / QQ
+          分享链接时显示的图。改完点页面底部「保存设置」立即生效。
         </p>
         <div className="grid gap-4 sm:grid-cols-[1fr_auto] items-start sm:items-end">
           <label className="block text-sm">
@@ -115,9 +128,46 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
             />
           </div>
         </div>
+
+        {/* 分享卡片图片：微信/QQ 分享链接显示的缩略图 */}
+        <div className="mt-4 pt-4 border-t border-brand-100 grid gap-4 sm:grid-cols-[1fr_auto] items-start sm:items-end">
+          <div>
+            <span className="text-sm text-brand-700">分享卡片图片（微信 / QQ 里分享链接显示的缩略图）</span>
+            <p className="mt-1 text-xs text-brand-400 leading-relaxed">
+              建议 500×500 以上的方形 PNG 或 JPG。<b>首次上传并保存后说一声</b>
+              ，我把分享网址切换过去（只需一次，之后再换图立即生效）。
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            {settings.og_image ? (
+              <img
+                src={resolveImage(settings.og_image)}
+                alt="当前分享卡片图片"
+                className="w-20 h-20 rounded-xl border border-brand-100 object-cover bg-brand-50"
+              />
+            ) : (
+              <div className="w-20 h-20 grid place-items-center border border-dashed border-brand-300 rounded-xl text-xs text-brand-400 text-center px-2">
+                未上传
+              </div>
+            )}
+            <input
+              ref={ogRef}
+              type="file"
+              accept="image/png,image/jpeg"
+              className="hidden"
+              onChange={(e) => pick(e.target.files?.[0], 'og_image')}
+            />
+            <button
+              onClick={() => ogRef.current?.click()}
+              className="px-3 py-1.5 rounded-full border border-brand-300 text-sm text-brand-700 hover:bg-brand-100"
+            >
+              {settings.og_image ? '换一张' : '上传图片'}
+            </button>
+          </div>
+        </div>
         <p className="mt-3 text-xs text-amber-600 leading-relaxed">
-          ⚠️ 微信 / QQ
-          里分享链接显示的标题是网站打包时固定的，后台改这里不影响分享卡片；需要同步改分享标题的话说一声即可。
+          ⚠️ 分享卡片的<b>标题</b>
+          是网站打包时固定的，后台改这里不影响；需要同步改的话说一声即可（分享卡片的图片则可在此随时更换）。
         </p>
       </div>
 

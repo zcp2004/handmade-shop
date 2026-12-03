@@ -1,13 +1,14 @@
 /**
  * 上传前给图片瘦身：手机拍的照片动辄 3~8MB，压缩到 1600px / 85% 后通常只有 200~400KB，
  * 页面加载和流量都明显变快。任何一步失败都原样返回，绝不影响上传。
+ * @param keepFormat 保留原格式（如分享卡片图必须是 PNG/JPG，不能转成 webp）
  */
 const MAX_DIM = 1600;
 const QUALITY = 0.85;
 /** 小于这个体积就没必要压了 */
 const MIN_SIZE = 200 * 1024;
 
-export async function compressImage(file: File): Promise<File> {
+export async function compressImage(file: File, keepFormat = false): Promise<File> {
   // 只处理图片；视频、GIF（会丢动画）、非图片文件原样返回
   if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.size < MIN_SIZE) {
     return file;
@@ -34,13 +35,20 @@ export async function compressImage(file: File): Promise<File> {
       if (!ctx) return file;
       ctx.drawImage(img, 0, 0, width, height);
 
-      // 透明图用 webp（保留透明），其余用 jpeg；不支持则退回 png / 原文件
-      const type = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+      // 透明图用 webp（保留透明），其余用 jpeg；keepFormat 时保持原格式；不支持则退回 png / 原文件
+      const type = keepFormat
+        ? file.type === 'image/png' || file.type === 'image/jpeg'
+          ? file.type
+          : 'image/png'
+        : file.type === 'image/png'
+          ? 'image/webp'
+          : 'image/jpeg';
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, QUALITY));
       if (!blob || blob.size === 0) return file;
       // 压完反而更大就不换了
       if (blob.size >= file.size) return file;
-      const name = file.name.replace(/\.\w+$/, '') + (type === 'image/webp' ? '.webp' : '.jpg');
+      const ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg';
+      const name = file.name.replace(/\.\w+$/, '') + '.' + ext;
       return new File([blob], name, { type, lastModified: Date.now() });
     } finally {
       URL.revokeObjectURL(url);

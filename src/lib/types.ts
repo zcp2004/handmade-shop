@@ -131,6 +131,8 @@ export interface Settings {
   site_title: string;
   /** 站点小图标（favicon）图片地址，留空 = 网站默认图标 */
   site_icon: string;
+  /** 分享卡片缩略图（微信/QQ 分享链接显示的图），留空 = 网站默认图 */
+  og_image: string;
   /** 微信收款码图片地址 */
   wechat_qr: string;
   /** 支付宝收款码图片地址 */
@@ -148,6 +150,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   site_title: '手作工坊',
   site_icon: '',
+  og_image: '',
   wechat_qr: '',
   alipay_qr: '',
   payee_note: '',
