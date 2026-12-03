@@ -48,8 +48,22 @@ export function mediaOf(product: { image?: string; gallery?: string[] }): string
   return Array.from(new Set(list));
 }
 
+/** 手机号归一化：去空格/连字符，兼容 +86 / 86 国家码前缀（下单与查询用同一套规则） */
 export function normPhone(p: string): string {
-  return p.replace(/[\s-]/g, '').trim();
+  const s = p.replace(/[\s-]/g, '').trim();
+  if (s.startsWith('+86')) return s.slice(3);
+  if (/^861[3-9]\d{9}$/.test(s)) return s.slice(2);
+  return s;
+}
+
+/** 大陆手机号：11 位、1[3-9] 开头（先经 normPhone 归一化再判断） */
+export function isValidCNPhone(p: string): boolean {
+  return /^1[3-9]\d{9}$/.test(normPhone(p));
+}
+
+/** 邮箱格式（与注册 Edge Function 里的 EMAIL_RE 保持一致） */
+export function isValidEmail(s: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
 
 /** 平均星级，如 4.8 */

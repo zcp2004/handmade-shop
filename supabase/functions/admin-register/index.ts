@@ -8,6 +8,7 @@
  *
  * 说明：账号由服务端用 admin API 创建并直接确认邮箱，店主注册完即可登录；
  *       数据库权限按"已登录"判定，因此邀请码是唯一的准入门槛——务必保密。
+ *       本函数是"一次性注册"：库里只要已存在任意账号，就拒绝再注册，全站只保留一个店主。
  *
  * 部署步骤见仓库根目录 DEPLOY.md「店主自助注册」一节。
  */
@@ -63,7 +64,21 @@ Deno.serve(async (req: Request) => {
     if (!invite) return json({ ok: false, error: '请输入邀请码' }, 400);
     if (!safeEqual(invite, needInvite)) return json({ ok: false, error: '邀请码不正确' }, 403);
     if (!EMAIL_RE.test(email)) return json({ ok: false, error: '邮箱格式不正确' }, 400);
-    if (password.length < 6) return json({ ok: false, error: '密码至少 6 位' }, 400);
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      return json({ ok: false, error: '密码至少 8 位，且需同时包含字母和数字' }, 400);
+    }
+
+    // 单店主原则：只要库里已有任意账号，就关闭注册（防止多账号共管同一家店）
+    const listResp = await fetch(`${supabaseUrl}/auth/v1/admin/users?per_page=1`, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+    });
+    if (listResp.ok) {
+      const list = (await listResp.json().catch(() => null)) as { users?: unknown[] } | null;
+      const count = Array.isArray(list?.users) ? list.users.length : 0;
+      if (count > 0) {
+        return json({ ok: false, error: '注册已关闭：本店仅保留一个店主账号，如需换账号请联系站长' }, 403);
+      }
+    }
 
     // 用 service role 调 GoTrue admin API 创建用户（绕过"开放注册"开关，且直接确认邮箱）
     const resp = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {

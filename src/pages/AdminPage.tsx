@@ -8,7 +8,7 @@ import AdminStats from '../components/AdminStats';
 import AdminFaqs from '../components/AdminFaqs';
 import LowStockBanner from '../components/LowStockBanner';
 import { data } from '../lib/data';
-import { isCloud } from '../lib/format';
+import { isCloud, isValidEmail } from '../lib/format';
 import { registerAdmin } from '../lib/supabase';
 import { useOrderAlert } from '../lib/useOrderAlert';
 import type { OrderStatus } from '../lib/types';
@@ -73,14 +73,23 @@ export default function AdminPage() {
 
   async function login(e: React.FormEvent) {
     e.preventDefault();
+    const mail = email.trim();
+    if (!isValidEmail(mail)) {
+      setError('邮箱格式不正确，例如 shop@example.com');
+      return;
+    }
+    if (!password) {
+      setError('请输入密码');
+      return;
+    }
     setBusy(true);
     setError('');
-    const { error: err } = await data.signIn(email.trim(), password);
+    const { error: err } = await data.signIn(mail, password);
     setBusy(false);
     if (err) setError(err);
     else {
       try {
-        localStorage.setItem(EMAIL_KEY, email.trim());
+        localStorage.setItem(EMAIL_KEY, mail);
       } catch {
         /* 忽略 */
       }
@@ -99,6 +108,14 @@ export default function AdminPage() {
     const mail = email.trim();
     if (!mail || !password || !invite.trim()) {
       setError('请填写邮箱、密码和邀请码');
+      return;
+    }
+    if (!isValidEmail(mail)) {
+      setError('邮箱格式不正确，例如 shop@example.com');
+      return;
+    }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError('密码至少 8 位，且需同时包含字母和数字');
       return;
     }
     setBusy(true);
@@ -150,7 +167,7 @@ export default function AdminPage() {
             <h1 className="font-display text-xl font-bold text-brand-900 mt-3">店主管理后台</h1>
             <p className="text-xs text-brand-500 mt-1">
               {!isCloud()
-                ? '本地演示模式：任意邮箱 + 至少 4 位密码'
+                ? '本地演示模式：邮箱格式正确 + 至少 8 位字母数字密码'
                 : mode === 'login'
                   ? '使用邮箱 + 密码登录'
                   : '首次使用？用邀请码注册店主账号'}

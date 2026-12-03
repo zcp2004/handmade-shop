@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { compressImage } from './compress';
-import { generateOrderNo, isCloud, isVideo } from './format';
+import { generateOrderNo, isCloud, isVideo, isValidEmail } from './format';
 import {
   DEFAULT_SETTINGS,
   type Faq,
@@ -407,7 +407,9 @@ class DemoAdapter implements DataAdapter {
   }
 
   async signIn(email: string, password: string): Promise<{ error: string | null }> {
-    if (!email.trim() || password.length < 4) return { error: '演示模式：邮箱和密码（至少 4 位）随便填即可' };
+    if (!isValidEmail(email)) return { error: '邮箱格式不正确，例如 shop@example.com' };
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))
+      return { error: '密码至少 8 位，且需同时包含字母和数字' };
     localStorage.setItem(LS_ADMIN, '1');
     return { error: null };
   }
@@ -612,7 +614,13 @@ class CloudAdapter implements DataAdapter {
 
   async signIn(email: string, password: string): Promise<{ error: string | null }> {
     const { error } = await supabase!.auth.signInWithPassword({ email, password });
-    return { error: error?.message ?? null };
+    if (!error) return { error: null };
+    // Supabase 默认报错是英文，翻译成店主看得懂的中文
+    const msg = error.message ?? '';
+    if (/invalid login credentials/i.test(msg)) return { error: '邮箱或密码不正确' };
+    if (/email not confirmed/i.test(msg)) return { error: '邮箱尚未验证，请先完成邮箱验证' };
+    if (/rate limit|too many/i.test(msg)) return { error: '尝试次数过多，请稍后再试' };
+    return { error: msg || '登录失败，请稍后再试' };
   }
 
   async signOut(): Promise<void> {

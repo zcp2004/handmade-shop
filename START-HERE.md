@@ -96,6 +96,8 @@
 3. **建函数**：**Edge Functions** → **Create a new function** → 名称 `admin-register` → 把 `supabase/functions/admin-register/index.ts` 全文粘进去 → **Deploy**。
 4. 把 `网址/admin` + 邀请码发给店主，他自己注册登录，你不用再管。
 
+> **注意**：注册是**一次性**的——库里只要已有账号，注册接口就自动关闭（全站只留一个店主）。密码至少 8 位且同时含字母和数字，邮箱会校验格式。
+
 ### 方式 B · 你替他建号
 
 Supabase 左侧 **Authentication** → **Users** → **Add user** → 填**店主的邮箱** + 12 位以上密码 → 保持 **Auto Confirm User** 勾选 → Create user，把邮箱密码发给店主。

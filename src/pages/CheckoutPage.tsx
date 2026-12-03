@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { cartKey, unitPrice, useCart } from '../lib/cart';
 import { data } from '../lib/data';
-import { money, normPhone, resolveImage } from '../lib/format';
+import { isValidCNPhone, money, normPhone, resolveImage } from '../lib/format';
 import { loadProfile, saveProfile } from '../lib/profile';
 import { rememberOrder } from '../lib/myOrders';
 import { useToast } from '../lib/toast';
@@ -45,8 +45,8 @@ export default function CheckoutPage() {
   function validateForm(): string | null {
     if (items.length === 0) return '购物车是空的，先去挑选商品吧。';
     if (!form.customer_name.trim()) return '请填写收货人姓名。';
-    // 宽松校验：6-15 位数字，可带空格/连字符/加号（支持 +86、非国内号码）
-    if (!/^[+\d][\d\s-]{5,17}$/.test(form.phone.trim())) return '请填写有效手机号码。';
+    // 大陆手机号：11 位、1[3-9] 开头（支持带空格/连字符/+86，提交时自动归一化）
+    if (!isValidCNPhone(form.phone)) return '请填写正确的11 位手机号（如 13800138000）。';
     if (!form.address.trim()) return '请填写收货地址。';
     return null;
   }
