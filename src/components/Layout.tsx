@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useCart } from '../lib/cart';
 import { isCloud } from '../lib/format';
+import { useSiteTitle } from '../lib/site';
 
 function NavItem({
   to,
@@ -36,6 +37,7 @@ const NAV: Array<{ to: string; label: string }> = [
 export default function Layout() {
   const { count } = useCart();
   const demo = !isCloud();
+  const siteTitle = useSiteTitle();
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -47,11 +49,11 @@ export default function Layout() {
 
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-brand-200">
         <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
-          <Link to="/" className="flex items-center gap-2 shrink-0">
-            <span className="w-8 h-8 rounded-lg bg-brand-700 text-white grid place-items-center font-bold">
-              手
+          <Link to="/" className="flex items-center gap-2 shrink-0 min-w-0">
+            <span className="w-8 h-8 shrink-0 rounded-lg bg-brand-700 text-white grid place-items-center font-bold">
+              {siteTitle.slice(0, 1)}
             </span>
-            <span className="font-display text-lg font-bold text-brand-900">手作工坊</span>
+            <span className="font-display text-lg font-bold text-brand-900 truncate">{siteTitle}</span>
           </Link>
 
           <nav className="hidden sm:flex items-center gap-1">
@@ -92,7 +94,7 @@ export default function Layout() {
       <footer className="mt-16 border-t border-brand-200 bg-white">
         <div className="max-w-6xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3 text-sm text-brand-700">
           <div>
-            <div className="font-bold text-brand-900 mb-2 font-display">手作工坊</div>
+            <div className="font-bold text-brand-900 mb-2 font-display">{siteTitle}</div>
             <p className="text-brand-600 leading-relaxed">每一件都由手工完成，略有差异，恰是手作的温度。</p>
           </div>
           <div>
@@ -127,7 +129,9 @@ export default function Layout() {
             </p>
           </div>
         </div>
-        <div className="text-center text-xs text-brand-500 pb-6">© {new Date().getFullYear()} 手作工坊</div>
+        <div className="text-center text-xs text-brand-500 pb-6">
+          © {new Date().getFullYear()} {siteTitle}
+        </div>
       </footer>
     </div>
   );

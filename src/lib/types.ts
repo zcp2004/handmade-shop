@@ -112,8 +112,25 @@ export interface Faq {
 
 export type FaqInput = Omit<Faq, 'id'>;
 
+/** 后台添加商品时可选的预设分类（也可选「自定义」自己输入） */
+export const PRESET_CATEGORIES = [
+  '编织',
+  '陶瓷',
+  '木作',
+  '皮具',
+  '香薰',
+  '刺绣',
+  '饰品',
+  '针织',
+  '其他',
+] as const;
+
 /** 店铺设置（收款码等） */
 export interface Settings {
+  /** 网址标题：浏览器标签页、导航栏、页脚显示的店名 */
+  site_title: string;
+  /** 站点小图标（favicon）图片地址，留空 = 网站默认图标 */
+  site_icon: string;
   /** 微信收款码图片地址 */
   wechat_qr: string;
   /** 支付宝收款码图片地址 */
@@ -129,6 +146,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  site_title: '手作工坊',
+  site_icon: '',
   wechat_qr: '',
   alipay_qr: '',
   payee_note: '',

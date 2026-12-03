@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
+import { SiteProvider } from './lib/site';
 
 // 路由级代码分割：只加载当前页面需要的代码，首屏体积从 ~590KB 降到 ~200KB
 const AdminPage = lazy(() => import('./pages/AdminPage'));
@@ -23,20 +24,22 @@ function Loading() {
 
 export default function App() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Routes>
-        <Route path="/admin" element={<AdminPage />} />
-        <Route element={<Layout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/products" element={<ProductsPage />} />
-          <Route path="/products/:id" element={<ProductPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/order-success/:orderNo" element={<OrderSuccessPage />} />
-          <Route path="/lookup" element={<LookupPage />} />
-          <Route path="/faq" element={<FaqPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
-    </Suspense>
+    <SiteProvider>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route element={<Layout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/products" element={<ProductsPage />} />
+            <Route path="/products/:id" element={<ProductPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order-success/:orderNo" element={<OrderSuccessPage />} />
+            <Route path="/lookup" element={<LookupPage />} />
+            <Route path="/faq" element={<FaqPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </SiteProvider>
   );
 }

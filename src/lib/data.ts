@@ -151,6 +151,8 @@ class DemoAdapter implements DataAdapter {
   readonly mode = 'demo' as const;
 
   private static readonly DEMO_SETTINGS: Settings = {
+    site_title: '手作工坊',
+    site_icon: '',
     wechat_qr: 'products/demo-pay-qr.svg',
     alipay_qr: 'products/demo-pay-qr.svg',
     payee_note: '这是演示用的示例收款码，请在后台「收款设置」替换成你的真实微信/支付宝收款码。',

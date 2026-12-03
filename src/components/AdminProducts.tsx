@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { data } from '../lib/data';
 import { isVideo, money, resolveImage } from '../lib/format';
 import { useToast } from '../lib/toast';
-import type { Product, ProductInput } from '../lib/types';
+import { PRESET_CATEGORIES, type Product, type ProductInput } from '../lib/types';
 
 const EMPTY: ProductInput = {
   id: '',
@@ -27,6 +27,8 @@ export default function AdminProducts() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<ProductInput | null>(null);
+  /** 分类选择器是否处于「自定义输入」模式 */
+  const [customCat, setCustomCat] = useState(false);
   const [saving, setSaving] = useState(false);
   const [galleryUrl, setGalleryUrl] = useState('');
   /** 低库存预警阈值（0 = 关闭），来自后台「收款设置」 */
@@ -34,6 +36,17 @@ export default function AdminProducts() {
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const galleryFileRef = useRef<HTMLInputElement>(null);
+
+  /** 分类下拉选项 = 预设分类 + 已有商品用到的分类（保证旧分类不会从列表里消失） */
+  const catOptions = useMemo(() => {
+    const list: string[] = [...PRESET_CATEGORIES];
+    const add = (c: string) => {
+      if (c && !list.includes(c)) list.push(c);
+    };
+    products.forEach((p) => add(p.category));
+    if (editing?.category) add(editing.category);
+    return list;
+  }, [products, editing]);
 
   async function refresh() {
     try {
@@ -180,6 +193,7 @@ export default function AdminProducts() {
         <button
           onClick={() => {
             setGalleryUrl('');
+            setCustomCat(false);
             setEditing({ ...EMPTY, variants: [] });
           }}
           className="px-4 py-2 rounded-full bg-brand-700 text-white text-sm hover:bg-brand-800"
@@ -251,7 +265,10 @@ export default function AdminProducts() {
                     {isActive ? '下架' : '重新上架'}
                   </button>
                   <button
-                    onClick={() => setEditing({ ...p, variants: p.variants ?? [] })}
+                    onClick={() => {
+                      setCustomCat(false);
+                      setEditing({ ...p, variants: p.variants ?? [] });
+                    }}
                     className="text-xs px-3 py-1.5 sm:py-1 sm:px-2.5 rounded-full border border-brand-300 text-brand-700 hover:bg-brand-100"
                   >
                     编辑
@@ -297,12 +314,42 @@ export default function AdminProducts() {
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm">
                 <span className="text-brand-700">分类</span>
-                <input
-                  className={field + ' mt-1'}
-                  value={editing.category}
-                  onChange={(e) => setEditing({ ...editing, category: e.target.value })}
-                  placeholder="如：陶艺"
-                />
+                {customCat ? (
+                  <>
+                    <input
+                      className={field + ' mt-1'}
+                      value={editing.category}
+                      onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+                      placeholder="输入新分类名，如：编织花"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCustomCat(false)}
+                      className="mt-1 text-xs text-brand-500 hover:text-brand-700 underline"
+                    >
+                      ← 改回从列表选择
+                    </button>
+                  </>
+                ) : (
+                  <select
+                    className={field + ' mt-1'}
+                    value={editing.category}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === '__custom__') setCustomCat(true);
+                      else setEditing({ ...editing, category: v });
+                    }}
+                  >
+                    <option value="">（未分类）</option>
+                    {catOptions.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                    <option value="__custom__">＋ 自定义分类…</option>
+                  </select>
+                )}
               </label>
               <label className="block text-sm">
                 <span className="text-brand-700">排序（小的在前）</span>

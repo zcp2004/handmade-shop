@@ -45,6 +45,12 @@ export default function ProductsPage() {
   }, []);
 
   const categories = useMemo(() => Array.from(new Set(products.map((p) => p.category))), [products]);
+  /** 每个分类的商品数量（筛选标签上展示） */
+  const catCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const p of products) map[p.category] = (map[p.category] ?? 0) + 1;
+    return map;
+  }, [products]);
   const kw = keyword.trim().toLowerCase();
   const filtered = useMemo(() => {
     let list = products;
@@ -82,28 +88,32 @@ export default function ProductsPage() {
         />
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <button
           onClick={() => setParams({})}
-          className={`px-3 py-1.5 rounded-full text-sm border transition ${
+          aria-pressed={!category}
+          className={`px-4 py-2 rounded-full text-sm border transition ${
             !category
               ? 'bg-brand-700 text-white border-brand-700'
               : 'bg-white border-brand-200 text-brand-700 hover:bg-brand-100'
           }`}
         >
           全部
+          <span className="ml-1.5 text-xs opacity-75">{products.length}</span>
         </button>
         {categories.map((c) => (
           <button
             key={c}
             onClick={() => setParams({ category: c })}
-            className={`px-3 py-1.5 rounded-full text-sm border transition ${
+            aria-pressed={category === c}
+            className={`px-4 py-2 rounded-full text-sm border transition ${
               category === c
                 ? 'bg-brand-700 text-white border-brand-700'
                 : 'bg-white border-brand-200 text-brand-700 hover:bg-brand-100'
             }`}
           >
             {c}
+            <span className="ml-1.5 text-xs opacity-75">{catCounts[c] ?? 0}</span>
           </button>
         ))}
         <label className="ml-auto flex items-center gap-1.5 text-sm text-brand-600">

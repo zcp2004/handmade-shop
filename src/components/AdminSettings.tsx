@@ -15,6 +15,7 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
   const [ok, setOk] = useState(false);
   const wechatRef = useRef<HTMLInputElement>(null);
   const alipayRef = useRef<HTMLInputElement>(null);
+  const iconRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     data
@@ -24,12 +25,12 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function pick(file: File | undefined, key: 'wechat_qr' | 'alipay_qr') {
+  async function pick(file: File | undefined, key: 'wechat_qr' | 'alipay_qr' | 'site_icon') {
     if (!file) return;
     setError('');
     try {
-      // 收款码不压缩：保持锐利，避免扫码识别失败
-      const url = await data.uploadImage(file, { compress: false });
+      // 收款码不压缩：保持锐利，避免扫码识别失败；小图标压缩以减小体积
+      const url = await data.uploadImage(file, { compress: key !== 'site_icon' });
       setSettings((s) => ({ ...s, [key]: url }));
     } catch (e) {
       setError(e instanceof Error ? e.message : '上传失败');
@@ -56,7 +57,71 @@ export default function AdminSettings({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <div className="max-w-2xl">
-      <p className="text-sm text-brand-600 mb-4">
+      {/* 店铺外观：网址标题 + 小图标 */}
+      <div className="bg-white border border-brand-200 rounded-2xl p-4">
+        <div className="font-medium text-brand-900 mb-1">店铺外观（网址标题与小图标）</div>
+        <p className="text-xs text-brand-500 mb-3">
+          标题显示在浏览器标签页、顶部导航栏和页脚；小图标就是标签页 /
+          收藏夹上的图形。改完点页面底部「保存设置」立即生效。
+        </p>
+        <div className="grid gap-4 sm:grid-cols-[1fr_auto] items-start sm:items-end">
+          <label className="block text-sm">
+            <span className="text-brand-700">网址标题</span>
+            <input
+              className={field + ' mt-1'}
+              value={settings.site_title || ''}
+              maxLength={30}
+              onChange={(e) => setSettings({ ...settings, site_title: e.target.value })}
+              placeholder={DEFAULT_SETTINGS.site_title}
+            />
+            <span className="block mt-1 text-xs text-brand-400 leading-relaxed">
+              留空 = 显示默认「{DEFAULT_SETTINGS.site_title}」，如改成店名「张姐手工坊」。
+            </span>
+          </label>
+          <div className="flex items-center gap-3">
+            {settings.site_icon ? (
+              <img
+                src={resolveImage(settings.site_icon)}
+                alt="当前小图标"
+                className="w-12 h-12 rounded-xl border border-brand-100 object-cover bg-brand-50"
+              />
+            ) : (
+              <div className="w-12 h-12 grid place-items-center border border-dashed border-brand-300 rounded-xl text-xs text-brand-400">
+                默认
+              </div>
+            )}
+            <div className="flex flex-col gap-2">
+              <button
+                onClick={() => iconRef.current?.click()}
+                className="px-3 py-1.5 rounded-full border border-brand-300 text-sm text-brand-700 hover:bg-brand-100"
+              >
+                上传小图标
+              </button>
+              {settings.site_icon && (
+                <button
+                  onClick={() => setSettings({ ...settings, site_icon: '' })}
+                  className="px-3 py-1.5 rounded-full border border-red-200 text-sm text-red-500 hover:bg-red-50"
+                >
+                  恢复默认
+                </button>
+              )}
+            </div>
+            <input
+              ref={iconRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => pick(e.target.files?.[0], 'site_icon')}
+            />
+          </div>
+        </div>
+        <p className="mt-3 text-xs text-amber-600 leading-relaxed">
+          ⚠️ 微信 / QQ
+          里分享链接显示的标题是网站打包时固定的，后台改这里不影响分享卡片；需要同步改分享标题的话说一声即可。
+        </p>
+      </div>
+
+      <p className="text-sm text-brand-600 mt-4 mb-4">
         上传你的微信 / 支付宝<b>收款码</b>
         ，客户下单时扫码付款，付款成功后订单才会提交。收款码只保存在店铺服务器上。
       </p>

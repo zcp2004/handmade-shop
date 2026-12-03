@@ -73,9 +73,14 @@ export default function ProductPage() {
 
         <div className="flex flex-col">
           <div className="flex items-center gap-2">
-            <span className="text-xs px-2 py-1 rounded-full bg-brand-100 text-brand-700">
-              {product.category}
-            </span>
+            {product.category && (
+              <Link
+                to={`/products?category=${encodeURIComponent(product.category)}`}
+                className="text-xs px-2 py-1 rounded-full bg-brand-100 text-brand-700 hover:bg-brand-200"
+              >
+                {product.category}
+              </Link>
+            )}
             {product.featured && (
               <span className="text-xs px-2 py-1 rounded-full bg-red-100 text-red-600">精选</span>
             )}

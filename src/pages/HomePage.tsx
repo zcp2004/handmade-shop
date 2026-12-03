@@ -14,6 +14,7 @@ const STEPS = [
 
 export default function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [catCounts, setCatCounts] = useState<Array<{ name: string; count: number }>>([]);
   const [ratings, setRatings] = useState<Record<string, { avg: number; count: number }>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -22,6 +23,10 @@ export default function HomePage() {
     Promise.all([data.listProducts(), data.listAllReviews().catch(() => [])])
       .then(([list, reviews]) => {
         setProducts(list.filter((p) => p.featured || p.stock > 0).slice(0, 8));
+        // 分类入口按全部商品统计（展示位只取前 8 件）
+        const cats: Record<string, number> = {};
+        for (const p of list) if (p.category) cats[p.category] = (cats[p.category] ?? 0) + 1;
+        setCatCounts(Object.entries(cats).map(([name, count]) => ({ name, count })));
         const map: Record<string, { avg: number; count: number }> = {};
         for (const r of reviews) {
           const m = (map[r.product_id] ??= { avg: 0, count: 0 });
@@ -34,8 +39,6 @@ export default function HomePage() {
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
-
-  const categories = Array.from(new Set(products.map((p) => p.category)));
 
   return (
     <div>
@@ -127,17 +130,26 @@ export default function HomePage() {
           ))}
         </div>
 
-        {categories.length > 0 && (
-          <div className="mt-6 flex flex-wrap gap-2">
-            {categories.map((c) => (
-              <Link
-                key={c}
-                to={`/products?category=${encodeURIComponent(c)}`}
-                className="px-3 py-1.5 rounded-full bg-white border border-brand-200 text-sm text-brand-700 hover:bg-brand-100"
-              >
-                {c}
+        {catCounts.length > 0 && (
+          <div className="mt-10 border-t border-brand-100 pt-6">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-brand-900">按分类逛逛</h3>
+              <Link to="/products" className="text-sm text-brand-600 hover:underline">
+                全部商品 →
               </Link>
-            ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {catCounts.map(({ name, count }) => (
+                <Link
+                  key={name}
+                  to={`/products?category=${encodeURIComponent(name)}`}
+                  className="px-4 py-2 rounded-full bg-white border border-brand-200 text-sm text-brand-700 hover:bg-brand-100"
+                >
+                  {name}
+                  <span className="ml-1.5 text-xs text-brand-400">{count}</span>
+                </Link>
+              ))}
+            </div>
           </div>
         )}
       </section>

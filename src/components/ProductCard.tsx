@@ -56,9 +56,14 @@ export default function ProductCard({
           >
             {product.name}
           </Link>
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 shrink-0">
-            {product.category}
-          </span>
+          {product.category && (
+            <Link
+              to={`/products?category=${encodeURIComponent(product.category)}`}
+              className="text-[11px] px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 shrink-0 hover:bg-brand-200"
+            >
+              {product.category}
+            </Link>
+          )}
         </div>
         <p className="text-sm text-brand-600 line-clamp-2 flex-1">{product.description}</p>
         <div className="flex items-center justify-between gap-2 pt-1">
