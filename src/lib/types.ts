@@ -31,7 +31,15 @@ export interface Product {
   active?: boolean;
   featured: boolean;
   sort: number;
+  /** 多规格选项（空数组/缺省 = 单一价格），price 为该规格售价 */
+  variants?: ProductVariant[];
   created_at?: string;
+}
+
+/** 商品规格选项 */
+export interface ProductVariant {
+  name: string;
+  price: number;
 }
 
 export type ProductInput = Omit<Product, 'created_at'>;
@@ -39,6 +47,8 @@ export type ProductInput = Omit<Product, 'created_at'>;
 export interface CartItem {
   product: Product;
   quantity: number;
+  /** 所选规格名（多规格商品必填，单规格为 undefined） */
+  variant?: string;
 }
 
 export interface OrderItem {
@@ -46,6 +56,8 @@ export interface OrderItem {
   name: string;
   price: number;
   quantity: number;
+  /** 下单时所选规格名 */
+  variant?: string;
 }
 
 export interface Order {
@@ -83,10 +95,22 @@ export interface Review {
   content: string;
   /** 评价附带的图片/视频地址 */
   media?: string[];
+  /** 店主回复（空 = 未回复） */
+  reply?: string;
   created_at: string;
 }
 
 export type NewReview = Omit<Review, 'id' | 'created_at'>;
+
+/** 常见问题 */
+export interface Faq {
+  id: string;
+  question: string;
+  answer: string;
+  sort: number;
+}
+
+export type FaqInput = Omit<Faq, 'id'>;
 
 /** 店铺设置（收款码等） */
 export interface Settings {

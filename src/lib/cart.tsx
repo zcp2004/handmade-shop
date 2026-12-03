@@ -5,13 +5,30 @@ import type { CartItem, Product } from './types';
 
 const LS_CART = 'handmade_cart_v1';
 
+/** 购物车行的唯一键：同商品不同规格算两行 */
+export function cartKey(i: { product: { id: string }; variant?: string }): string {
+  return `${i.product.id}::${i.variant ?? ''}`;
+}
+
+/** 该行的单价：多规格商品取所选规格价，否则取商品价 */
+export function unitPrice(i: {
+  product: { price: number; variants?: { name: string; price: number }[] };
+  variant?: string;
+}): number {
+  if (i.variant && i.product.variants) {
+    const v = i.product.variants.find((x) => x.name === i.variant);
+    if (v) return Number(v.price);
+  }
+  return Number(i.product.price);
+}
+
 interface CartCtx {
   items: CartItem[];
   count: number;
   total: number;
-  add(product: Product, quantity?: number): void;
-  setQuantity(productId: string, quantity: number): void;
-  remove(productId: string): void;
+  add(product: Product, quantity?: number, variant?: string): void;
+  setQuantity(key: string, quantity: number): void;
+  remove(key: string): void;
   clear(): void;
 }
 
@@ -53,7 +70,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
               dropped.push(i.product.name);
               return [];
             }
-            return [{ product: p, quantity: Math.min(i.quantity, Math.max(p.stock, 1)) }];
+            // 规格已被店主删掉时，退回商品价并清掉规格标记
+            const variant =
+              i.variant && (p.variants ?? []).some((v) => v.name === i.variant) ? i.variant : undefined;
+            return [{ product: p, quantity: Math.min(i.quantity, Math.max(p.stock, 1)), variant }];
           });
           if (dropped.length > 0) setTimeout(() => toast(`已移除下架商品：${dropped.join('、')}`), 300);
           return next;
@@ -66,39 +86,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartCtx>(() => {
     const count = items.reduce((s, i) => s + i.quantity, 0);
-    const total = items.reduce((s, i) => s + i.quantity * i.product.price, 0);
+    const total = items.reduce((s, i) => s + i.quantity * unitPrice(i), 0);
     return {
       items,
       count,
       total,
-      add(product, quantity = 1) {
+      add(product, quantity = 1, variant) {
         setItems((prev) => {
-          const found = prev.find((i) => i.product.id === product.id);
+          const key = `${product.id}::${variant ?? ''}`;
+          const found = prev.find((i) => cartKey(i) === key);
           if (found) {
             return prev.map((i) =>
-              i.product.id === product.id
+              cartKey(i) === key
                 ? { ...i, quantity: Math.min(i.quantity + quantity, Math.max(product.stock, 1)) }
                 : i,
             );
           }
-          return [...prev, { product, quantity: Math.min(quantity, Math.max(product.stock, 1)) }];
+          return [...prev, { product, quantity: Math.min(quantity, Math.max(product.stock, 1)), variant }];
         });
       },
-      setQuantity(productId, quantity) {
+      setQuantity(key, quantity) {
         if (quantity <= 0) {
-          setItems((prev) => prev.filter((i) => i.product.id !== productId));
+          setItems((prev) => prev.filter((i) => cartKey(i) !== key));
           return;
         }
         setItems((prev) =>
           prev.map((i) =>
-            i.product.id === productId
-              ? { ...i, quantity: Math.min(quantity, Math.max(i.product.stock, 1)) }
-              : i,
+            cartKey(i) === key ? { ...i, quantity: Math.min(quantity, Math.max(i.product.stock, 1)) } : i,
           ),
         );
       },
-      remove(productId) {
-        setItems((prev) => prev.filter((i) => i.product.id !== productId));
+      remove(key) {
+        setItems((prev) => prev.filter((i) => cartKey(i) !== key));
       },
       clear() {
         setItems([]);

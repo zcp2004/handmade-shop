@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useCart } from '../lib/cart';
+import { cartKey, unitPrice, useCart } from '../lib/cart';
 import { data } from '../lib/data';
 import { money, normPhone, resolveImage } from '../lib/format';
 import { loadProfile, saveProfile } from '../lib/profile';
@@ -75,8 +75,9 @@ export default function CheckoutPage() {
         items: items.map((i) => ({
           product_id: i.product.id,
           name: i.product.name,
-          price: i.product.price,
+          price: unitPrice(i),
           quantity: i.quantity,
+          ...(i.variant ? { variant: i.variant } : {}),
         })),
         total,
         pay_method: payMethod,
@@ -143,10 +144,7 @@ export default function CheckoutPage() {
           {/* 商品清单 */}
           <div className="bg-white rounded-2xl border border-brand-200 divide-y divide-brand-100">
             {items.map((i) => (
-              <div
-                key={i.product.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
-              >
+              <div key={cartKey(i)} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   <img
                     src={resolveImage(i.product.image)}
@@ -155,7 +153,14 @@ export default function CheckoutPage() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-brand-900 truncate">{i.product.name}</div>
-                    <div className="text-sm text-brand-500">{money(i.product.price)} / 件</div>
+                    <div className="text-sm text-brand-500">
+                      {money(unitPrice(i))} / 件
+                      {i.variant && (
+                        <span className="ml-2 px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 text-xs">
+                          {i.variant}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center justify-between sm:justify-end gap-3">
@@ -164,7 +169,7 @@ export default function CheckoutPage() {
                       type="button"
                       className="px-3.5 py-2 sm:py-1 hover:bg-brand-100 disabled:opacity-30"
                       disabled={i.quantity <= 1}
-                      onClick={() => setQuantity(i.product.id, i.quantity - 1)}
+                      onClick={() => setQuantity(cartKey(i), i.quantity - 1)}
                       aria-label="减少数量"
                     >
                       −
@@ -174,7 +179,7 @@ export default function CheckoutPage() {
                       type="button"
                       className="px-3.5 py-2 sm:py-1 hover:bg-brand-100 disabled:opacity-30"
                       disabled={i.quantity >= Math.max(i.product.stock, 1)}
-                      onClick={() => setQuantity(i.product.id, i.quantity + 1)}
+                      onClick={() => setQuantity(cartKey(i), i.quantity + 1)}
                       aria-label="增加数量"
                       title={`库存 ${i.product.stock} 件`}
                     >
@@ -182,12 +187,12 @@ export default function CheckoutPage() {
                     </button>
                   </div>
                   <div className="w-20 text-right font-semibold text-brand-800">
-                    {money(i.product.price * i.quantity)}
+                    {money(unitPrice(i) * i.quantity)}
                   </div>
                   <button
                     type="button"
                     className="text-brand-400 hover:text-red-500 text-sm px-2 py-1"
-                    onClick={() => remove(i.product.id)}
+                    onClick={() => remove(cartKey(i))}
                   >
                     删除
                   </button>
@@ -382,11 +387,12 @@ export default function CheckoutPage() {
             <h2 className="font-semibold text-lg text-brand-900 mb-3">订单摘要</h2>
             <div className="space-y-2 text-sm">
               {items.map((i) => (
-                <div key={i.product.id} className="flex justify-between text-brand-700">
+                <div key={cartKey(i)} className="flex justify-between text-brand-700">
                   <span className="truncate mr-2">
-                    {i.product.name} × {i.quantity}
+                    {i.product.name}
+                    {i.variant ? `（${i.variant}）` : ''} × {i.quantity}
                   </span>
-                  <span className="shrink-0">{money(i.product.price * i.quantity)}</span>
+                  <span className="shrink-0">{money(unitPrice(i) * i.quantity)}</span>
                 </div>
               ))}
             </div>

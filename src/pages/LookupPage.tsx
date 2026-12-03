@@ -136,7 +136,8 @@ export default function LookupPage() {
             {order.items.map((it, idx) => (
               <div key={idx} className="flex justify-between text-sm">
                 <span className="text-brand-700">
-                  {it.name} × {it.quantity}
+                  {it.name}
+                  {it.variant ? `（${it.variant}）` : ''} × {it.quantity}
                 </span>
                 <span className="text-brand-800">{money(it.price * it.quantity)}</span>
               </div>

@@ -3,6 +3,8 @@ import { compressImage } from './compress';
 import { generateOrderNo, isCloud, isVideo } from './format';
 import {
   DEFAULT_SETTINGS,
+  type Faq,
+  type FaqInput,
   type NewOrder,
   type NewReview,
   type Order,
@@ -33,7 +35,13 @@ export interface DataAdapter {
   listAllReviews(): Promise<Review[]>;
   addReview(r: NewReview): Promise<Review>;
   deleteReview(id: string): Promise<void>;
+  /** 店主回复/修改对某条评价的回复（传空字符串 = 清除回复） */
+  updateReviewReply(id: string, reply: string): Promise<void>;
   uploadReviewMedia(file: File): Promise<string>;
+  listFaqs(): Promise<Faq[]>;
+  /** 新增或更新常见问题（带 id = 更新，不带 = 新增） */
+  saveFaq(f: FaqInput & { id?: string }): Promise<Faq>;
+  deleteFaq(id: string): Promise<void>;
   getSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
   /** 执行"超时未核对订单自动取消"，返回处理笔数（设置未启用时返回 0） */
@@ -51,7 +59,59 @@ const LS_PRODUCTS = 'handmade_products_v1';
 const LS_ORDERS = 'handmade_orders_v1';
 const LS_REVIEWS = 'handmade_reviews_v1';
 const LS_SETTINGS = 'handmade_settings_v1';
+const LS_FAQS = 'handmade_faqs_v1';
 const LS_ADMIN = 'handmade_admin_v1';
+
+/** 内置常见问题：数据库还没有 faqs 表（未跑升级 9）时的兜底数据 */
+export const DEFAULT_FAQS: FaqInput[] = [
+  {
+    question: '怎么下单？',
+    answer:
+      '挑好商品加入购物车 → 填写收货人、电话、地址 → 用微信/支付宝扫描店铺收款码付款 → 勾选「我已付款」提交订单。全程无需注册账号。',
+    sort: 1,
+  },
+  {
+    question: '为什么要先付款才能提交订单？',
+    answer:
+      '手作商品多为小批量制作，先付款可以为您锁定库存、避免被占用。店主核对到您的付款后会立即安排发货。',
+    sort: 2,
+  },
+  {
+    question: '怎么付款？会付错吗？',
+    answer:
+      '下单第二步会显示店铺收款码，可直接长按识别或用另一部手机扫码支付，页面上有「复制金额」按钮可复制应付数字。付款后可在付款留言里填上流水号后四位，方便店主快速核对。',
+    sort: 3,
+  },
+  {
+    question: '多久发货？运费怎么算？',
+    answer:
+      '店主核对收款后一般当天或次日发出，手工定制件可能需要 3-7 天（商品页与下单备注会说明）。运费与包邮规则以商品页说明为准，有疑问可先在订单备注里问店主。',
+    sort: 4,
+  },
+  {
+    question: '可以定制 / 刻字吗？',
+    answer:
+      '大部分商品支持定制与刻字，请在「订单备注」里写清要求（文字、尺寸、颜色等），店主会在发货前与您确认细节。',
+    sort: 5,
+  },
+  {
+    question: '怎么查询订单进度？',
+    answer:
+      '点顶部「订单查询」，输入订单号 + 下单手机号即可；在本机下过单的话，查询页会直接列出您的最近订单，一键查看。',
+    sort: 6,
+  },
+  {
+    question: '收到后不满意可以退换吗？',
+    answer:
+      '非定制商品在不影响二次销售的情况下支持 7 天无理由退换；定制类、贴身类商品因手工制作无法退换。有问题请先联系店主，我们会负责到底。',
+    sort: 7,
+  },
+  {
+    question: '商品图片和实物一样吗？',
+    answer: '每件都是手工完成，会有细微差异，这正是手作的特点；图片仅供参考，色差以实物为准。',
+    sort: 8,
+  },
+];
 
 async function loadSeedProducts(): Promise<Product[]> {
   try {
@@ -249,6 +309,44 @@ class DemoAdapter implements DataAdapter {
     );
   }
 
+  async updateReviewReply(id: string, reply: string): Promise<void> {
+    const all = await this.reviews();
+    const r = all.find((x) => x.id === id);
+    if (r) {
+      r.reply = reply;
+      writeLS(LS_REVIEWS, all);
+    }
+  }
+
+  private faqs(): Faq[] {
+    const saved = readLS<Faq[] | null>(LS_FAQS, null);
+    if (saved) return saved;
+    const seeded = DEFAULT_FAQS.map((f, i) => ({ ...f, id: `faq-${i + 1}` }));
+    writeLS(LS_FAQS, seeded);
+    return seeded;
+  }
+
+  async listFaqs(): Promise<Faq[]> {
+    return [...this.faqs()].sort((a, b) => a.sort - b.sort);
+  }
+
+  async saveFaq(f: FaqInput & { id?: string }): Promise<Faq> {
+    const list = this.faqs();
+    const row: Faq = { ...f, id: f.id || crypto.randomUUID() };
+    const idx = list.findIndex((x) => x.id === row.id);
+    if (idx >= 0) list[idx] = { ...list[idx], ...row };
+    else list.push(row);
+    writeLS(LS_FAQS, list);
+    return row;
+  }
+
+  async deleteFaq(id: string): Promise<void> {
+    writeLS(
+      LS_FAQS,
+      this.faqs().filter((x) => x.id !== id),
+    );
+  }
+
   async listAllReviews(): Promise<Review[]> {
     const all = await this.reviews();
     return [...all].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -429,6 +527,38 @@ class CloudAdapter implements DataAdapter {
 
   async deleteReview(id: string): Promise<void> {
     const { error } = await supabase!.from('reviews').delete().eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+
+  async updateReviewReply(id: string, reply: string): Promise<void> {
+    const { error } = await supabase!.from('reviews').update({ reply }).eq('id', id);
+    if (error) throw new Error(error.message);
+  }
+
+  async listFaqs(): Promise<Faq[]> {
+    const { data, error } = await supabase!.from('faqs').select('*').order('sort').order('created_at');
+    if (error) {
+      // 还没跑升级 9 脚本时回退到内置问题，页面照常显示
+      if (/does not exist|schema cache/i.test(error.message)) {
+        return DEFAULT_FAQS.map((f, i) => ({ ...f, id: `faq-${i + 1}` }));
+      }
+      throw new Error(error.message);
+    }
+    return data as Faq[];
+  }
+
+  async saveFaq(f: FaqInput & { id?: string }): Promise<Faq> {
+    const row = { question: f.question, answer: f.answer, sort: f.sort };
+    if (f.id) {
+      const { data, error } = await supabase!.from('faqs').update(row).eq('id', f.id).select().single();
+      return this.require(data, error);
+    }
+    const { data, error } = await supabase!.from('faqs').insert(row).select().single();
+    return this.require(data, error);
+  }
+
+  async deleteFaq(id: string): Promise<void> {
+    const { error } = await supabase!.from('faqs').delete().eq('id', id);
     if (error) throw new Error(error.message);
   }
 

@@ -316,6 +316,12 @@ export default function ReviewSection({ productId, productName }: Props) {
               <span className="text-xs text-brand-400 ml-auto">{formatDate(r.created_at)}</span>
             </div>
             <p className="mt-2 text-sm text-brand-700 leading-relaxed whitespace-pre-wrap">{r.content}</p>
+            {(r.reply ?? '') !== '' && (
+              <div className="mt-3 ml-4 pl-3 border-l-2 border-brand-300 bg-brand-50 rounded-r-xl px-3 py-2">
+                <div className="text-xs font-semibold text-brand-700 mb-0.5">🏪 店主回复</div>
+                <p className="text-sm text-brand-700 leading-relaxed whitespace-pre-wrap">{r.reply}</p>
+              </div>
+            )}
             <ReviewMedia media={r.media ?? []} onOpen={(i) => setLightbox({ list: r.media ?? [], i })} />
           </div>
         ))}

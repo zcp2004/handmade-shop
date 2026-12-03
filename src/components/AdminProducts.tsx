@@ -16,6 +16,7 @@ const EMPTY: ProductInput = {
   active: true,
   featured: false,
   sort: 0,
+  variants: [],
 };
 
 const field =
@@ -70,11 +71,25 @@ export default function AdminProducts() {
   async function save() {
     if (!editing) return;
     if (!editing.name.trim()) return setError('请填写商品名称');
-    if (!(editing.price > 0)) return setError('请填写有效价格');
+    // 多规格商品以规格价为准，基础价自动取最低规格价
+    const variants = (editing.variants ?? []).filter((v) => v.name.trim());
+    if (variants.length > 0) {
+      if (variants.some((v) => !(Number(v.price) > 0))) return setError('每个规格都要填有效价格');
+      const dup = variants.find((v, i) => variants.findIndex((x) => x.name === v.name) !== i);
+      if (dup) return setError(`规格名重复：「${dup.name}」`);
+      if (!(editing.stock > 0)) return setError('多规格商品也要填库存（所有规格共用）');
+    }
+    const basePrice = variants.length > 0 ? Math.min(...variants.map((v) => Number(v.price))) : editing.price;
+    if (!(basePrice > 0)) return setError('请填写有效价格');
     setSaving(true);
     setError('');
     try {
-      const saved = await data.saveProduct({ ...editing, name: editing.name.trim() });
+      const saved = await data.saveProduct({
+        ...editing,
+        name: editing.name.trim(),
+        price: basePrice,
+        variants: variants.map((v) => ({ name: v.name.trim(), price: Number(v.price) })),
+      });
       setProducts((prev) => {
         const idx = prev.findIndex((p) => p.id === saved.id);
         if (idx >= 0) {
@@ -165,7 +180,7 @@ export default function AdminProducts() {
         <button
           onClick={() => {
             setGalleryUrl('');
-            setEditing({ ...EMPTY });
+            setEditing({ ...EMPTY, variants: [] });
           }}
           className="px-4 py-2 rounded-full bg-brand-700 text-white text-sm hover:bg-brand-800"
         >
@@ -219,7 +234,11 @@ export default function AdminProducts() {
                     </button>
                   </span>
                 </div>
-                <div className="text-brand-800 font-semibold mt-1">{money(p.price)}</div>
+                <div className="text-brand-800 font-semibold mt-1">
+                  {(p.variants ?? []).length > 0
+                    ? `${money(Math.min(...(p.variants ?? []).map((v) => Number(v.price))))} 起 · ${(p.variants ?? []).length} 个规格`
+                    : money(p.price)}
+                </div>
                 <div className="flex flex-wrap gap-2 mt-2">
                   <button
                     onClick={() => quickUpdate(p, { active: !isActive })}
@@ -232,7 +251,7 @@ export default function AdminProducts() {
                     {isActive ? '下架' : '重新上架'}
                   </button>
                   <button
-                    onClick={() => setEditing(p)}
+                    onClick={() => setEditing({ ...p, variants: p.variants ?? [] })}
                     className="text-xs px-3 py-1.5 sm:py-1 sm:px-2.5 rounded-full border border-brand-300 text-brand-700 hover:bg-brand-100"
                   >
                     编辑
@@ -317,6 +336,75 @@ export default function AdminProducts() {
                   }
                 />
               </label>
+            </div>
+
+            {/* 多规格：留空 = 单一价格 */}
+            <div className="text-sm border border-dashed border-brand-300 rounded-xl p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-brand-700 font-medium">多规格（选填）</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setEditing({
+                      ...editing,
+                      variants: [...(editing.variants ?? []), { name: '', price: editing.price }],
+                    })
+                  }
+                  className="px-3 py-1 rounded-full border border-brand-300 text-brand-700 hover:bg-brand-100"
+                >
+                  ＋ 加规格
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-brand-400">
+                如颜色/尺寸，留空则按上面的单一价格销售；库存由所有规格共用。
+              </p>
+
+              {(editing.variants ?? []).length > 0 && (
+                <div className="mt-2 space-y-2">
+                  {(editing.variants ?? []).map((v, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <input
+                        className={field}
+                        value={v.name}
+                        maxLength={20}
+                        placeholder="规格名，如 米白"
+                        onChange={(e) => {
+                          const list = [...(editing.variants ?? [])];
+                          list[i] = { ...list[i], name: e.target.value };
+                          setEditing({ ...editing, variants: list });
+                        }}
+                      />
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className="text-brand-500">¥</span>
+                        <input
+                          className={field + ' w-24'}
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={v.price}
+                          onChange={(e) => {
+                            const list = [...(editing.variants ?? [])];
+                            list[i] = { ...list[i], price: Number(e.target.value) || 0 };
+                            setEditing({ ...editing, variants: list });
+                          }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="删除该规格"
+                        className="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 shrink-0"
+                        onClick={() => {
+                          const list = [...(editing.variants ?? [])];
+                          list.splice(i, 1);
+                          setEditing({ ...editing, variants: list });
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <label className="block text-sm">

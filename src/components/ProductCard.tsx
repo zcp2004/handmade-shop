@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../lib/cart';
 import { money, resolveImage } from '../lib/format';
 import { useToast } from '../lib/toast';
@@ -12,15 +12,22 @@ export default function ProductCard({
   rating?: { avg: number; count: number };
 }) {
   const { add } = useCart();
+  const navigate = useNavigate();
   const toast = useToast();
   const soldOut = product.stock <= 0;
+  const variants = product.variants ?? [];
+  const hasVariants = variants.length > 0;
+  const prices = hasVariants ? variants.map((v) => Number(v.price)) : [Number(product.price)];
+  const priceLabel =
+    hasVariants && Math.min(...prices) !== Math.max(...prices)
+      ? `${money(Math.min(...prices))} ~ ${money(Math.max(...prices))}`
+      : money(prices[0]);
 
   return (
     <div className="group bg-white rounded-2xl overflow-hidden border border-brand-200 shadow-sm hover:shadow-md transition flex flex-col">
       <Link
         to={`/products/${product.id}`}
         className="block aspect-[4/3] overflow-hidden bg-brand-100 relative"
-        aria-label={product.name}
       >
         <img
           src={resolveImage(product.image)}
@@ -56,7 +63,7 @@ export default function ProductCard({
         <p className="text-sm text-brand-600 line-clamp-2 flex-1">{product.description}</p>
         <div className="flex items-center justify-between gap-2 pt-1">
           <div>
-            <div className="text-lg font-bold text-brand-800">{money(product.price)}</div>
+            <div className="text-lg font-bold text-brand-800">{priceLabel}</div>
             <div className={`text-xs ${soldOut ? 'text-red-500' : 'text-brand-500'}`}>
               {soldOut ? '已售罄' : `库存 ${product.stock}`}
               {rating && rating.count > 0 && (
@@ -70,12 +77,17 @@ export default function ProductCard({
           <button
             disabled={soldOut}
             onClick={() => {
+              // 多规格商品需要先选规格，跳到商品详情页
+              if (hasVariants) {
+                navigate(`/products/${product.id}`);
+                return;
+              }
               add(product);
               toast(`已加入购物车：${product.name}`);
             }}
             className="px-3 py-2 text-sm rounded-full bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
-            {soldOut ? '售罄' : '加入购物车'}
+            {soldOut ? '售罄' : hasVariants ? '选规格' : '加入购物车'}
           </button>
         </div>
       </div>

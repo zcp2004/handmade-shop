@@ -5,12 +5,13 @@
   --color-brand-100: #f3ebe0;
   --color-brand-200: #e5d7c3;
   --color-brand-300: #d3bc9d;
-  --color-brand-400: #bc9b74;
-  --color-brand-500: #a97f56;
-  --color-brand-600: #966a49;
-  --color-brand-700: #7c543e;
-  --color-brand-800: #664636;
-  --color-brand-900: #553b2f;
+  /* 400-600 加深以满足 WCAG 4.5:1 文字对比度（浅底/白底均达标） */
+  --color-brand-400: #8a5f3e;
+  --color-brand-500: #7f5539;
+  --color-brand-600: #734d38;
+  --color-brand-700: #664433;
+  --color-brand-800: #573b2d;
+  --color-brand-900: #4a3327;
   --font-display: 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
 }
 

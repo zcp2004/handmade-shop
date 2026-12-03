@@ -4,6 +4,8 @@ import AdminOrders from '../components/AdminOrders';
 import AdminProducts from '../components/AdminProducts';
 import AdminReviews from '../components/AdminReviews';
 import AdminSettings from '../components/AdminSettings';
+import AdminStats from '../components/AdminStats';
+import AdminFaqs from '../components/AdminFaqs';
 import LowStockBanner from '../components/LowStockBanner';
 import { data } from '../lib/data';
 import { isCloud } from '../lib/format';
@@ -11,14 +13,16 @@ import { registerAdmin } from '../lib/supabase';
 import { useOrderAlert } from '../lib/useOrderAlert';
 import type { OrderStatus } from '../lib/types';
 
-type Tab = 'orders' | 'products' | 'reviews' | 'settings';
+type Tab = 'orders' | 'products' | 'stats' | 'reviews' | 'faqs' | 'settings';
 
 const TAB_KEY = 'handmade_admin_tab';
 const EMAIL_KEY = 'handmade_admin_email';
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'orders', label: '订单管理' },
   { key: 'products', label: '商品管理' },
+  { key: 'stats', label: '数据看板' },
   { key: 'reviews', label: '评价管理' },
+  { key: 'faqs', label: '常见问题' },
   { key: 'settings', label: '收款设置' },
 ];
 
@@ -262,7 +266,7 @@ export default function AdminPage() {
             </button>
           </div>
         </div>
-        {/* 手机端：四个标签单独一行，可左右滑动 */}
+        {/* 手机端：标签单独一行，可左右滑动 */}
         <nav className="sm:hidden flex gap-1 px-3 pb-2 overflow-x-auto">{tabButtons}</nav>
       </header>
 
@@ -317,8 +321,12 @@ export default function AdminPage() {
           />
         ) : tab === 'products' ? (
           <AdminProducts />
+        ) : tab === 'stats' ? (
+          <AdminStats />
         ) : tab === 'reviews' ? (
           <AdminReviews />
+        ) : tab === 'faqs' ? (
+          <AdminFaqs />
         ) : (
           <AdminSettings onSaved={() => setSettingsVersion((v) => v + 1)} />
         )}

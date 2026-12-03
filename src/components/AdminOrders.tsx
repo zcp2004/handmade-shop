@@ -351,7 +351,8 @@ export default function AdminOrders({
                       {o.items.map((it, i) => (
                         <div key={i} className="flex justify-between text-brand-700">
                           <span>
-                            {it.name} × {it.quantity}
+                            {it.name}
+                            {it.variant ? `（${it.variant}）` : ''} × {it.quantity}
                           </span>
                           <span>{money(it.price * it.quantity)}</span>
                         </div>

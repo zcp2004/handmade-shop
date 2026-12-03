@@ -16,13 +16,16 @@ function Stars({ value }: { value: number }) {
   );
 }
 
-/** 评价管理：查看、筛选、删除用户评价 */
+/** 评价管理：查看、筛选、删除用户评价，回复评价 */
 export default function AdminReviews() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
+  /** 正在回复的评价 id + 草稿内容 */
+  const [replying, setReplying] = useState<{ id: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
@@ -51,6 +54,23 @@ export default function AdminReviews() {
       toast('评价已删除');
     } catch (e) {
       setError(e instanceof Error ? e.message : '删除失败');
+    }
+  }
+
+  /** 保存/清除店主回复（传空 = 清除） */
+  async function saveReply(r: Review, text: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const reply = text.trim();
+      await data.updateReviewReply(r.id, reply);
+      setReviews((prev) => prev.map((x) => (x.id === r.id ? { ...x, reply } : x)));
+      setReplying(null);
+      toast(reply ? '回复已发布' : '已清除回复');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '回复失败');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -118,14 +138,57 @@ export default function AdminReviews() {
                 )}
               </div>
             )}
-            <div className="mt-2 text-right">
-              <button
-                onClick={() => remove(r)}
-                className="text-xs px-3 py-1 rounded-full border border-red-200 text-red-500 hover:bg-red-50"
-              >
-                删除
-              </button>
-            </div>
+            {(r.reply ?? '') !== '' && (
+              <div className="mt-3 ml-3 pl-3 border-l-2 border-brand-300 bg-brand-50 rounded-r-xl px-3 py-2">
+                <div className="text-xs font-semibold text-brand-700 mb-0.5">🏪 店主回复</div>
+                <p className="text-sm text-brand-700 leading-relaxed whitespace-pre-wrap">{r.reply}</p>
+              </div>
+            )}
+
+            {replying?.id === r.id ? (
+              <div className="mt-3 space-y-2">
+                <textarea
+                  autoFocus
+                  rows={3}
+                  value={replying.text}
+                  onChange={(e) => setReplying({ ...replying, text: e.target.value })}
+                  maxLength={500}
+                  placeholder="回复顾客，展示在评价下方（留空并保存 = 清除回复）…"
+                  className="w-full px-3 py-2 rounded-xl border border-brand-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 leading-relaxed"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => saveReply(r, replying.text)}
+                    disabled={busy}
+                    className="px-4 py-1.5 rounded-full bg-brand-700 text-white text-xs hover:bg-brand-800 disabled:opacity-50"
+                  >
+                    {busy ? '保存中…' : '发布回复'}
+                  </button>
+                  <button
+                    onClick={() => setReplying(null)}
+                    className="px-4 py-1.5 rounded-full border border-brand-300 text-xs text-brand-700 hover:bg-brand-100"
+                  >
+                    取消
+                  </button>
+                  <span className="ml-auto text-xs text-brand-400">{replying.text.length}/500</span>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  onClick={() => setReplying({ id: r.id, text: r.reply ?? '' })}
+                  className="text-xs px-3 py-1 rounded-full border border-brand-300 text-brand-700 hover:bg-brand-100"
+                >
+                  {(r.reply ?? '') !== '' ? '编辑回复' : '回复'}
+                </button>
+                <button
+                  onClick={() => remove(r)}
+                  className="text-xs px-3 py-1 rounded-full border border-red-200 text-red-500 hover:bg-red-50"
+                >
+                  删除
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>

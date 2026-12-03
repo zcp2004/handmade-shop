@@ -16,6 +16,8 @@ export default function ProductPage() {
   const [product, setProduct] = useState<Product | null>(null);
   const [rating, setRating] = useState({ avg: 0, count: 0 });
   const [qty, setQty] = useState(1);
+  /** 所选规格名（单规格商品为 undefined） */
+  const [variant, setVariant] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -23,7 +25,10 @@ export default function ProductPage() {
     if (!id) return;
     Promise.all([data.listProducts(), data.listAllReviews().catch(() => [])])
       .then(([list, reviews]) => {
-        setProduct(list.find((p) => p.id === id) ?? null);
+        const p = list.find((x) => x.id === id) ?? null;
+        setProduct(p);
+        // 多规格商品默认选中第一个规格
+        if (p && (p.variants ?? []).length > 0) setVariant(p.variants![0].name);
         const mine = reviews.filter((r) => r.product_id === id);
         if (mine.length > 0)
           setRating({
@@ -49,6 +54,11 @@ export default function ProductPage() {
 
   const soldOut = product.stock <= 0;
   const max = Math.max(product.stock, 0);
+  const variants = product.variants ?? [];
+  const hasVariants = variants.length > 0;
+  const price = hasVariants
+    ? Number(variants.find((v) => v.name === variant)?.price ?? variants[0].price)
+    : Number(product.price);
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
@@ -71,7 +81,7 @@ export default function ProductPage() {
             )}
           </div>
           <h1 className="font-display text-3xl font-bold text-brand-900 mt-3">{product.name}</h1>
-          <div className="text-3xl font-bold text-brand-800 mt-4">{money(product.price)}</div>
+          <div className="text-3xl font-bold text-brand-800 mt-4">{money(price)}</div>
           <div className={`mt-2 text-sm ${soldOut ? 'text-red-500' : 'text-brand-500'}`}>
             {soldOut ? '已售罄' : `库存 ${product.stock} 件`}
             {rating.count > 0 && (
@@ -93,6 +103,33 @@ export default function ProductPage() {
 
           <p className="mt-5 leading-relaxed text-brand-700 whitespace-pre-wrap">{product.description}</p>
 
+          {/* 多规格选择 */}
+          {hasVariants && (
+            <div className="mt-5">
+              <div className="text-sm text-brand-700 mb-2">选择规格</div>
+              <div className="flex flex-wrap gap-2">
+                {variants.map((v) => (
+                  <button
+                    key={v.name}
+                    type="button"
+                    onClick={() => setVariant(v.name)}
+                    aria-pressed={variant === v.name}
+                    className={`px-4 py-2 rounded-full text-sm border transition ${
+                      variant === v.name
+                        ? 'bg-brand-700 text-white border-brand-700'
+                        : 'bg-white border-brand-300 text-brand-700 hover:bg-brand-100'
+                    }`}
+                  >
+                    {v.name}
+                    <span className={variant === v.name ? 'ml-1.5 opacity-80' : 'ml-1.5 text-brand-500'}>
+                      {money(v.price)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="mt-6 flex items-center gap-4">
             <div className="flex items-center border border-brand-300 rounded-full overflow-hidden">
               <button
@@ -111,14 +148,14 @@ export default function ProductPage() {
                 ＋
               </button>
             </div>
-            <span className="text-sm text-brand-500">小计 {money(product.price * qty)}</span>
+            <span className="text-sm text-brand-500">小计 {money(price * qty)}</span>
           </div>
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <button
               disabled={soldOut}
               onClick={() => {
-                add(product, qty);
+                add(product, qty, variant);
                 navigate('/checkout');
               }}
               className="px-6 py-4 rounded-full bg-brand-700 text-white text-base hover:bg-brand-800 disabled:opacity-40 transition"
@@ -128,8 +165,8 @@ export default function ProductPage() {
             <button
               disabled={soldOut}
               onClick={() => {
-                add(product, qty);
-                toast(`已加入购物车：${product.name} × ${qty}`);
+                add(product, qty, variant);
+                toast(`已加入购物车：${product.name}${variant ? `（${variant}）` : ''} × ${qty}`);
               }}
               className="px-6 py-4 rounded-full border border-brand-300 text-brand-800 text-base hover:bg-brand-100 disabled:opacity-40 transition"
             >

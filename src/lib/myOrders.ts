@@ -33,7 +33,10 @@ export function listMyOrders(): MyOrder[] {
 /** 把订单整理成可复制的文本（发货留言/客服沟通用） */
 export function orderToText(o: Order): string {
   const items = o.items
-    .map((i) => `· ${i.name} ×${i.quantity} = ¥${(i.price * i.quantity).toFixed(2)}`)
+    .map(
+      (i) =>
+        `· ${i.name}${i.variant ? `（${i.variant}）` : ''} ×${i.quantity} = ¥${(i.price * i.quantity).toFixed(2)}`,
+    )
     .join('\n');
   return [
     `订单号：${o.order_no}`,
