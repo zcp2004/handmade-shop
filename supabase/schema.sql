@@ -60,7 +60,7 @@ create table if not exists orders (
   id            uuid primary key default gen_random_uuid(),
   order_no      text not null unique,
   customer_name text not null,
-  phone         text not null,
+  phone         text not null check (phone ~ '^1[3-9][0-9]{9}$'), -- 大陆手机号 11 位（下单前已归一化）
   wechat        text not null default '',
   address       text not null,
   note          text not null default '',
