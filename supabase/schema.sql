@@ -322,6 +322,12 @@ begin
   if tg_op = 'INSERT' then
     src := coalesce(new.items, '[]'::jsonb);
     delta := -1;                       -- 下单：扣库存
+  elsif tg_op = 'DELETE' then
+    if old.status = 'cancelled' then
+      return null;                     -- 取消时已回补，删除不再加
+    end if;
+    src := coalesce(old.items, '[]'::jsonb);
+    delta := 1;                        -- 删除未取消的订单：回补库存
   else
     if old.status is not distinct from new.status then
       return new;                     -- 状态没变，不动库存
@@ -361,7 +367,7 @@ grant execute on function public.orders_stock_sync() to anon, authenticated;
 
 drop trigger if exists orders_stock_sync on public.orders;
 create trigger orders_stock_sync
-  after insert or update of status on public.orders
+  after insert or update of status or delete on public.orders
   for each row
   execute function public.orders_stock_sync();
 
